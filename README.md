@@ -18,7 +18,7 @@ Features:
 
 ### Prerequisites
 
-The Dotnet 10 SDK needs to be installed on your system to build the solution. FFmpeg needs to be installed on the system running the Plaat.Api application.
+The Dotnet 11 SDK needs to be installed on your system to build the solution. FFmpeg needs to be installed on the system running the Plaat.Api application.
 
 ### Building
 
