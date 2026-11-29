@@ -579,7 +579,7 @@ internal sealed class TrackRepository(
     {
         await using var context = await contextFactory.CreateDbContextAsync(ct);
 
-        return await context.Tracks
+        var possiblyCorrupt = await context.Tracks
             .Where(t => t.PossiblyCorrupt)
             .AsSplitQuery()
             .Select(t => new PossiblyCorruptTrackDto(
@@ -590,6 +590,18 @@ internal sealed class TrackRepository(
                 t.AlbumId,
                 t.TrackLocations.Select(l => l.Path).ToArray()))
             .ToArrayAsync(ct);
+
+        var actuallyCorrupt = await context.CorruptFiles
+            .Select(cf => new PossiblyCorruptTrackDto(
+                cf.Id,
+                "",
+                "",
+                "",
+                0,
+                new[] { cf.Path }))
+            .ToArrayAsync(ct);
+
+        return possiblyCorrupt.Concat(actuallyCorrupt).ToArray();
     }
 
     public Task<TimeSpan?> GetDuration(uint id, CancellationToken ct)
@@ -676,15 +688,19 @@ internal sealed class TrackRepository(
 
         var artistIds = track.Artists.Select(a => a.Id).ToArray();
 
-        cache.Mutate<IReadOnlyCollection<TrackDto>>(CacheKeys.TracksAll, tracks => SetTrim(tracks, trackId, trimStart, trimEnd));
-        cache.Mutate<AlbumDetailsDto>(CacheKeys.Album(track.AlbumId), album => SetTrim(album.Tracks, trackId, trimStart, trimEnd));
+        cache.Mutate<IReadOnlyCollection<TrackDto>>(CacheKeys.TracksAll,
+            tracks => SetTrim(tracks, trackId, trimStart, trimEnd));
+        cache.Mutate<AlbumDetailsDto>(CacheKeys.Album(track.AlbumId),
+            album => SetTrim(album.Tracks, trackId, trimStart, trimEnd));
 
         foreach (var artistId in artistIds)
         {
-            cache.Mutate<ArtistDetailsDto>(CacheKeys.Artist(artistId), artist => SetTrim(artist.Tracks, trackId, trimStart, trimEnd));
+            cache.Mutate<ArtistDetailsDto>(CacheKeys.Artist(artistId),
+                artist => SetTrim(artist.Tracks, trackId, trimStart, trimEnd));
         }
 
-        cache.Mutate<RecentlyAddedDto>(CacheKeys.RecentlyAdded, recent => SetTrim(recent.Tracks, trackId, trimStart, trimEnd));
+        cache.Mutate<RecentlyAddedDto>(CacheKeys.RecentlyAdded,
+            recent => SetTrim(recent.Tracks, trackId, trimStart, trimEnd));
         cache.RemoveByPrefix(CacheKeys.RecentlyPlayedPrefix);
 
         cache.Remove(CacheKeys.TrackDetails(trackId));
