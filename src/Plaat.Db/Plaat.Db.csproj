@@ -17,6 +17,7 @@
         </PackageReference>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.*"/>
         <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.*"/>
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.*"/>
     </ItemGroup>
 
     <ItemGroup>
