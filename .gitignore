@@ -9,7 +9,7 @@ appsettings.*.Secrets.json
 deploy/deploy.env
 
 # Mobile deploy config (local toolchain paths) - see Plaat.Mobile/deploy-to-phone.env.example
-Plaat.Mobile/deploy-to-phone.env
+src/Plaat.Mobile/deploy-to-phone.env
 
 DataProtectionKeys
 

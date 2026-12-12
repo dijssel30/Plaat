@@ -67,7 +67,7 @@ echo ">> Source revision: $(git -C "${REPO_ROOT}" log --oneline -1)"
 # --- build + install + launch ------------------------------------------------
 # `-t:Run` builds, installs, and starts the app. AdbTarget pins it to our chosen serial.
 echo ">> Configuration: ${CONFIGURATION}"
-dotnet build "${REPO_ROOT}/Plaat.Mobile" -t:Run -f net10.0-android -c "${CONFIGURATION}" \
+dotnet build "${REPO_ROOT}/Plaat.Mobile" -t:Run -f net11.0-android -c "${CONFIGURATION}" \
   -p:AndroidSdkDirectory="${ANDROID_SDK}" \
   -p:JavaSdkDirectory="${JAVA_HOME}" \
   -p:AdbTarget="-s ${SERIAL}"
