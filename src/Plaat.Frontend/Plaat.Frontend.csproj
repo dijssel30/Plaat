@@ -18,7 +18,9 @@
     <ItemGroup>
         <PackageReference Include="MudBlazor" Version="9.15.0" />
         <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
-        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.*"/>
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.*" />
+        <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" Version="11.*" />
+        <PackageReference Include="Microsoft.NET.ILLink.Tasks" Version="11.*" />
     </ItemGroup>
 
 </Project>
