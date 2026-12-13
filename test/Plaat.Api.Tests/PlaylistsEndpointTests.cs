@@ -180,7 +180,7 @@ public sealed class PlaylistsEndpointTests(PlaatApiWebApplicationFactory factory
     public async Task CreatePlaylistFromFolder_NoIssues_ReturnsOk()
     {
         var response = await _client.PostAsync(
-            "/api/playlists/Taken/FromFolder/%2F", null);
+            "/api/playlists/NotTaken/FromFolder/%2F", null);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
