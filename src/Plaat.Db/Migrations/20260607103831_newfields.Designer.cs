@@ -12,7 +12,7 @@ namespace Plaat.Db.Migrations
 {
     [DbContext(typeof(PlaatContext))]
     [Migration("20260607103831_newfields")]
-    partial class newfields
+    partial class Newfields
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

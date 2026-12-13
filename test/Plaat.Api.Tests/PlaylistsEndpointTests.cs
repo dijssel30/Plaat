@@ -153,4 +153,35 @@ public sealed class PlaylistsEndpointTests(PlaatApiWebApplicationFactory factory
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task CreatePlaylistFromFolder_WithNameAlreadyInUse_ReturnsConflict()
+    {
+        factory.PlaylistRepository
+            .CreatePlaylistFromFolder("Taken", 1, "/", Arg.Any<CancellationToken>())
+            .ThrowsAsync(new System.Data.DuplicateNameException("Playlist already exists"));
+
+        var response = await _client.PostAsync(
+            "/api/playlists/Taken/FromFolder/%2F", null);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task CreatePlaylistFromFolder_FolderDoesNotExist_ReturnsBadRequest()
+    {
+        var response = await _client.PostAsync(
+            "/api/playlists/Taken/FromFolder/SomeFolderThatDoesNotExist", null);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task CreatePlaylistFromFolder_NoIssues_ReturnsOk()
+    {
+        var response = await _client.PostAsync(
+            "/api/playlists/Taken/FromFolder/%2F", null);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
 }

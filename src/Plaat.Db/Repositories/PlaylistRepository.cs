@@ -29,6 +29,16 @@ public interface IPlaylistRepository
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Creates a new regular playlist for the user with the tracks that are in the specified folder.
+    /// Throws if a playlist with the same name (case-insensitive) already exists for that user.
+    /// </summary>
+    Task CreatePlaylistFromFolder(
+        string playlistName,
+        int userId,
+        string folderName,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Creates a new smart playlist for the user with the given nested rule-group tree and optional
     /// "limit to top N" setting. Throws if a playlist with the same name (case-insensitive) already
     /// exists for that user. Populates the cached track count immediately.
@@ -197,6 +207,28 @@ internal sealed class PlaylistRepository(
     {
         await using var context = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
+        await CreatePlaylistFromTrackIds(context, playlistName, userId, tracks, cancellationToken);
+    }
+
+    public async Task CreatePlaylistFromFolder(string playlistName, int userId, string folderName, CancellationToken cancellationToken)
+    {
+        await using var context = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var tracks = await context.TrackLocations
+            .Where(t => t.Path.StartsWith(folderName))
+            .Select(tl => tl.TrackId)
+            .ToArrayAsync(cancellationToken);
+
+        await CreatePlaylistFromTrackIds(context, playlistName, userId, tracks, cancellationToken);
+    }
+
+    private static async Task CreatePlaylistFromTrackIds(
+        PlaatContext context,
+        string playlistName,
+        int userId,
+        IReadOnlyCollection<uint> tracks,
+        CancellationToken cancellationToken)
+    {
         if (await PlaylistNameExists(context, userId, playlistName, cancellationToken))
         {
             throw new DuplicateNameException("Playlist already exists");

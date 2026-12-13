@@ -28,6 +28,14 @@ public static class PlaylistEndpointMapper
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status409Conflict);
 
+        apiGroup.MapPost("{playlistName}/FromFolder/{folderName:nonfile}", AddPlaylistFromFolder)
+            .WithSummary("Create a new playlist containing all tracks in the specified folder. " +
+                         "This works recursively, the playlist will contain all imported tracks in subfolders as well.")
+            .Produces(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status409Conflict);
+
         apiGroup.MapPost("smart/{playlistName}", AddSmartPlaylist)
             .WithSummary("Create a new smart playlist")
             .Produces(StatusCodes.Status200OK)
@@ -161,6 +169,32 @@ public static class PlaylistEndpointMapper
         CancellationToken ct)
     {
         return await repository.GetAllPlaylists(user.GetUserId(), ct);
+    }
+
+    private static async Task<IResult> AddPlaylistFromFolder(
+        [FromRoute] string playlistName,
+        [FromRoute] string folderName,
+        [FromServices] IPlaylistRepository repository,
+        ClaimsPrincipal user,
+        CancellationToken ct)
+    {
+        playlistName = playlistName.Replace("%2F", "/");
+        folderName = folderName.Replace("%2F", "/");
+
+        if (!Directory.Exists(folderName))
+        {
+            return Results.BadRequest();
+        }
+
+        try
+        {
+            await repository.CreatePlaylistFromFolder(playlistName, user.GetUserId(), folderName, ct);
+            return Results.Ok();
+        }
+        catch (DuplicateNameException)
+        {
+            return Results.Conflict();
+        }
     }
 
     private static async Task<IResult> AddPlaylist(

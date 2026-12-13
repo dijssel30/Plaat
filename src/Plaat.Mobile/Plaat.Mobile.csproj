@@ -8,8 +8,6 @@
 		<SingleProject>true</SingleProject>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
-		<AndroidSdkDirectory>~/.local/android-toolchain/android-sdk</AndroidSdkDirectory>
-		<JavaSdkDirectory>~/.local/android-toolchain/jdk-17.0.20+8</JavaSdkDirectory>
 		<ApplicationTitle>Plaat</ApplicationTitle>
 		<ApplicationId>com.plaat.mobile</ApplicationId>
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
