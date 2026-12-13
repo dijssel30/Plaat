@@ -186,15 +186,8 @@ public static class PlaylistEndpointMapper
             return Results.BadRequest();
         }
 
-        try
-        {
-            await repository.CreatePlaylistFromFolder(playlistName, user.GetUserId(), folderName, ct);
-            return Results.Ok();
-        }
-        catch (DuplicateNameException)
-        {
-            return Results.Conflict();
-        }
+        await repository.CreatePlaylistFromFolder(playlistName, user.GetUserId(), folderName, ct);
+        return Results.Ok();
     }
 
     private static async Task<IResult> AddPlaylist(
@@ -206,15 +199,8 @@ public static class PlaylistEndpointMapper
     {
         playlistName = playlistName.Replace("%2F", "/");
 
-        try
-        {
-            await repository.CreatePlaylist(playlistName, user.GetUserId(), trackIds, ct);
-            return Results.Ok();
-        }
-        catch (DuplicateNameException)
-        {
-            return Results.Conflict();
-        }
+        await repository.CreatePlaylist(playlistName, user.GetUserId(), trackIds, ct);
+        return Results.Ok();
     }
 
     private static async Task<IResult> AddSmartPlaylist(
