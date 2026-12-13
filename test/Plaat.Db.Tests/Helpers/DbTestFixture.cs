@@ -14,7 +14,7 @@ internal sealed class TestDbContextFactory(DbContextOptions<PlaatContext> option
 {
     public PlaatContext CreateDbContext()
     {
-        return new(options);
+        return new PlaatContext(options);
     }
 
     public Task<PlaatContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
@@ -52,59 +52,59 @@ internal sealed class DbTestFixture : IDisposable
 
     public PlaatContext CreateContext()
     {
-        return new(_dbOptions);
+        return new PlaatContext(_dbOptions);
     }
 
     public AlbumRepository CreateAlbumRepository()
     {
-        return new(_dbFactory, Cache);
+        return new AlbumRepository(_dbFactory, Cache);
     }
 
     public ArtistRepository CreateArtistRepository()
     {
-        return new(_dbFactory, Cache);
+        return new ArtistRepository(_dbFactory, Cache);
     }
 
     public TrackRepository CreateTrackRepository()
     {
-        return new(_dbFactory, Cache);
+        return new TrackRepository(_dbFactory, Cache);
     }
 
     public UserRepository CreateUserRepository()
     {
-        return new(_dbFactory);
+        return new UserRepository(_dbFactory);
     }
 
     public PlaylistRepository CreatePlaylistRepository()
     {
-        return new(_dbFactory, Cache);
+        return new PlaylistRepository(_dbFactory, Cache);
     }
 
     public MonitoredFolderRepository CreateMonitoredFolderRepository()
     {
-        return new(_dbFactory);
+        return new MonitoredFolderRepository(_dbFactory);
     }
 
     public LogEntryRepository CreateLogEntryRepository()
     {
-        return new(_dbFactory);
+        return new LogEntryRepository(_dbFactory);
     }
 
     public StatsRepository CreateStatsRepository()
     {
-        return new(_dbFactory, Cache);
+        return new StatsRepository(_dbFactory, Cache);
     }
 
     public TrackRatingRepository CreateTrackRatingRepository()
     {
-        return new(_dbFactory, Cache);
+        return new TrackRatingRepository(_dbFactory, Cache);
     }
 
     public Album SeedAlbum(string title, params Artist[] artists)
     {
         using var ctx = CreateContext();
         var album = new Album { Title = title, AlbumArtists = [.. artists] };
-        ctx.Albums.Add(album);
+        ctx.Add(album);
         ctx.SaveChanges();
         return album;
     }

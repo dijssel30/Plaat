@@ -343,4 +343,30 @@ public sealed class PlaylistRepositoryTests
         duplicated.ShouldBeFalse();
         (await repo.GetAllPlaylists(bob.Id, CancellationToken.None)).ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task CreatePlaylistFromFolder_AddsAllTracksToPlaylist()
+    {
+        // Arrange
+        using var fixture = new DbTestFixture();
+        var alice = fixture.SeedUser("alice");
+        var album = fixture.SeedAlbum("Test Album");
+        var trackA = fixture.SeedTrack(album, "A", "/CreatePlaylistFromFolder/CreatePlaylistFromFolder-a.mp3");
+        var trackB = fixture.SeedTrack(album, "B", "/CreatePlaylistFromFolder/SubFolder/CreatePlaylistFromFolder-b.mp3");
+        var trackC = fixture.SeedTrack(album, "C", "/StartingWithSomethingElse/CreatePlaylistFromFolder/CreatePlaylistFromFolder-c.mp3");
+        var repo = fixture.CreatePlaylistRepository();
+
+        // Act
+        await repo.CreatePlaylistFromFolder("Playlist created from folder", alice.Id, "/CreatePlaylistFromFolder", CancellationToken.None);
+
+        var playlists = await repo.GetAllPlaylists(alice.Id, CancellationToken.None);
+
+        // Assert
+        playlists.ToList().ShouldHaveSingleItem();
+        var playlist = await repo.GetPlaylist("Playlist created from folder", alice.Id, CancellationToken.None);
+        playlist.ShouldNotBeNull();
+        playlist.Tracks.Select(t => t.Id).ShouldContain(trackA.Id);
+        playlist.Tracks.Select(t => t.Id).ShouldContain(trackB.Id);
+        playlist.Tracks.Select(t => t.Id).ShouldNotContain(trackC.Id);
+    }
 }

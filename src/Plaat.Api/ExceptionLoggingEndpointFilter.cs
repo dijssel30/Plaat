@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Plaat.Api;
@@ -21,6 +22,10 @@ public sealed partial class ExceptionLoggingEndpointFilter(
         try
         {
             result = await next(context);
+        }
+        catch (DuplicateNameException)
+        {
+            return Results.Conflict();
         }
         catch (Exception exception)
         {

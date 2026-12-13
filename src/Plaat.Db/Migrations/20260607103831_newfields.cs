@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Plaat.Db.Migrations
 {
     /// <inheritdoc />
-    public partial class newfields : Migration
+    public partial class Newfields : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

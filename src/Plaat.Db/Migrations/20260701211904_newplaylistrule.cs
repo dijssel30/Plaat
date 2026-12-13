@@ -5,7 +5,7 @@
 namespace Plaat.Db.Migrations
 {
     /// <inheritdoc />
-    public partial class newplaylistrule : Migration
+    public partial class Newplaylistrule : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

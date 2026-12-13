@@ -143,9 +143,11 @@ public sealed class ConvertQueueServiceTests
         var tempDir = Directory.CreateTempSubdirectory().FullName;
         try
         {
-            fixture.SeedConvertQueueItem("/music/stuck.alac", "stuckhash", working: true);
-
             var service = BuildService(fixture, tempDir);
+
+            await Task.Delay(TimeSpan.FromMilliseconds(100));
+
+            fixture.SeedConvertQueueItem("/music/stuck.alac", "stuckhash", working: true);
 
             var result = await service.ConvertItems(CancellationToken.None);
 
