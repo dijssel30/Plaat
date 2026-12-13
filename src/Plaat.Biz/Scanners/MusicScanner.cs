@@ -8,6 +8,8 @@ using Plaat.Biz.Options;
 using Plaat.Db;
 using Plaat.Db.Models;
 using Plaat.Db.Repositories;
+using TagLib;
+using File = System.IO.File;
 
 namespace Plaat.Biz.Scanners;
 
@@ -108,6 +110,10 @@ internal partial class MusicScanner(
         var files = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).ToList();
 
         await using var context = await contextFactory.CreateDbContextAsync(ct);
+
+        var corruptFiles = context.CorruptFiles.Select(cf => cf.Path).ToList();
+
+        files = [.. files.Except(corruptFiles)];
 
         await BuildTracksFromFiles(context, files, ct);
 
@@ -365,15 +371,24 @@ internal partial class MusicScanner(
             }
             else
             {
-                Track newTrack;
                 try
                 {
                     var trackInfo = _trackInfoForFilePath.GetValueOrDefault(filePath);
 
-                    newTrack =
-                        await _trackFactory.BuildTrackFromFile(context, filePath, fileHash, trackInfo);
+                    var newTrack = await _trackFactory.BuildTrackFromFile(context, filePath, fileHash, trackInfo);
 
                     LogTrackCreated(logger, newTrack.Title, pendingChanges);
+
+                    existingTracksWithSameHash[fileHash] = newTrack; // register so later duplicates in this scan are found
+                }
+                catch (CorruptFileException ex)
+                {
+                    if (!await context.CorruptFiles.AnyAsync(cf => cf.Path == filePath, cancellationToken))
+                    {
+                        context.Add(new CorruptFile { Path = filePath });
+                    }
+                    LogCorruptFile(logger, ex, filePath);
+                    continue;
                 }
                 catch (Exception ex)
                 {
@@ -381,7 +396,6 @@ internal partial class MusicScanner(
                     continue;
                 }
 
-                existingTracksWithSameHash[fileHash] = newTrack; // register so later duplicates in this scan are found
                 pendingChanges++;
             }
 
@@ -580,6 +594,9 @@ internal partial class MusicScanner(
 
     [LoggerMessage(LogLevel.Error, "Failed to create new track {filePath}")]
     private static partial void LogTrackCreateFailed(ILogger logger, Exception ex, string filePath);
+
+    [LoggerMessage(LogLevel.Error, "Encountered corrupt music file {filePath}")]
+    private static partial void LogCorruptFile(ILogger logger, Exception ex, string filePath);
 
     [LoggerMessage(LogLevel.Debug, "Calculated file hash for {filePath}: {fileHash}")]
     private static partial void LogFileHashCalculated(ILogger logger, string filePath, string fileHash);

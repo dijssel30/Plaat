@@ -316,4 +316,37 @@ public sealed class MusicScannerFolderScanTests : IDisposable
         (await context.TrackLocations.SingleAsync()).IsSupportedFormat.ShouldBeFalse();
         (await context.ConvertQueueItems.CountAsync()).ShouldBe(1);
     }
+
+    [Fact]
+    public async Task LoadFilesFromFolder_CorruptFile_AddsPathToCorruptFiles()
+    {
+        var path = Path.Combine(_music, "corrupt.mp3");
+        await File.WriteAllTextAsync(path, "not a valid audio file");
+
+        await BuildScanner().LoadFilesFromFolder(_music, CancellationToken.None);
+
+        await using var context = _fixture.CreateContext();
+        (await context.CorruptFiles.Select(cf => cf.Path).ToListAsync()).ShouldContain(path);
+        (await AllTracks()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task LoadFilesFromFolder_CorruptFileOnRescan_IsSkipped()
+    {
+        var path = Path.Combine(_music, "corrupt.mp3");
+        await File.WriteAllTextAsync(path, "not a valid audio file");
+
+        var scanner = BuildScanner();
+        await scanner.LoadFilesFromFolder(_music, CancellationToken.None);
+
+        // Replace the file with valid audio. It should still be skipped because its path is recorded as corrupt.
+        await Song("corrupt.mp3", "Now Valid");
+
+        await scanner.LoadFilesFromFolder(_music, CancellationToken.None);
+
+        (await AllTracks()).ShouldBeEmpty();
+
+        await using var context = _fixture.CreateContext();
+        (await context.CorruptFiles.CountAsync()).ShouldBe(1);
+    }
 }

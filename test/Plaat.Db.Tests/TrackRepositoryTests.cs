@@ -1,3 +1,4 @@
+using Plaat.Db.Models;
 using Plaat.Db.Tests.Helpers;
 using Shouldly;
 using Xunit;
@@ -197,7 +198,7 @@ public sealed class TrackRepositoryTests
         var repo = fixture.CreateTrackRepository();
         await repo.IncreasePlayCount(track.Id, null, CancellationToken.None);
 
-        using var ctx = fixture.CreateContext();
+        await using var ctx = fixture.CreateContext();
         var updated = ctx.Tracks.Find(track.Id);
         updated.ShouldNotBeNull();
         updated.PlayCount.ShouldBe(1u);
@@ -214,7 +215,7 @@ public sealed class TrackRepositoryTests
         var repo = fixture.CreateTrackRepository();
         await repo.IncreasePlayCount(track.Id, user.Id, CancellationToken.None);
 
-        using var ctx = fixture.CreateContext();
+        await using var ctx = fixture.CreateContext();
         var play = ctx.Plays.Single(p => p.TrackId == track.Id);
         play.UserId.ShouldBe(user.Id);
     }
@@ -300,13 +301,13 @@ public sealed class TrackRepositoryTests
 
         var repo = fixture.CreateTrackRepository();
 
-        using var ctxBefore = fixture.CreateContext();
+        await using var ctxBefore = fixture.CreateContext();
         var mp3Location = ctxBefore.TrackLocations.Single(l => l.Path == "/music/one.mp3");
 
         var result = await repo.SetDefaultLocation(track.Id, mp3Location.Id, CancellationToken.None);
 
         result.ShouldBeTrue();
-        using var ctx = fixture.CreateContext();
+        await using var ctx = fixture.CreateContext();
         ctx.TrackLocations.Single(l => l.Id == mp3Location.Id).Default.ShouldBeTrue();
         ctx.TrackLocations.Single(l => l.Id == flacLocation.Id).Default.ShouldBeFalse();
     }
@@ -322,13 +323,13 @@ public sealed class TrackRepositoryTests
 
         var repo = fixture.CreateTrackRepository();
 
-        using var ctxBefore = fixture.CreateContext();
+        await using var ctxBefore = fixture.CreateContext();
         var otherLocation = ctxBefore.TrackLocations.Single(l => l.Path == "/music/other.mp3");
 
         var result = await repo.SetDefaultLocation(track.Id, otherLocation.Id, CancellationToken.None);
 
         result.ShouldBeFalse();
-        using var ctx = fixture.CreateContext();
+        await using var ctx = fixture.CreateContext();
         ctx.TrackLocations.Single(l => l.Id == flacLocation.Id).Default.ShouldBeTrue();
     }
 
@@ -340,8 +341,9 @@ public sealed class TrackRepositoryTests
         var goodTrack = fixture.SeedTrack(album, "Good Track", "/music/good.mp3");
         var badTrack = fixture.SeedTrack(album, "Bad Track", "/music/bad.mp3");
 
-        using (var ctx = fixture.CreateContext())
+        await using (var ctx = fixture.CreateContext())
         {
+            ctx.CorruptFiles.Add(new CorruptFile { Id = 9, Path = "/music/very-bad.mp3" });
             ctx.Tracks.Single(t => t.Id == badTrack.Id).PossiblyCorrupt = true;
             await ctx.SaveChangesAsync();
         }
@@ -349,9 +351,11 @@ public sealed class TrackRepositoryTests
         var repo = fixture.CreateTrackRepository();
         var result = await repo.GetPossiblyCorrupt(CancellationToken.None);
 
-        result.ShouldHaveSingleItem();
-        result.Single().Title.ShouldBe("Bad Track");
-        result.Single().Paths.ShouldContain("/music/bad.mp3");
+        result.Count.ShouldBe(2);
+        var badTrackResult = result.SingleOrDefault(t => t.Title == "Bad Track").ShouldNotBeNull();
+        badTrackResult.Paths.ShouldContain("/music/bad.mp3");
+        var corruptFileResult = result.SingleOrDefault(t => t.Paths.Contains("/music/very-bad.mp3")).ShouldNotBeNull();
+        corruptFileResult.Paths.ShouldContain("/music/very-bad.mp3");
         result.ShouldNotContain(t => t.Id == goodTrack.Id);
     }
 }
