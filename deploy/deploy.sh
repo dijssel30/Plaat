@@ -20,7 +20,7 @@ set -euo pipefail
 # Load config
 # ---------------------------------------------------------------------------
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../src" && pwd)"
 ENV_FILE="${DEPLOY_ENV:-${SCRIPT_DIR}/deploy.env}"
 
 case "${1:-}" in
@@ -117,7 +117,7 @@ app_remote()  { case "$1" in api) echo "${REMOTE_API_DIR}";; frontend) echo "${R
 app_service() { case "$1" in api) echo "${API_SERVICE}";; frontend) echo "${FRONTEND_SERVICE}";; esac; }
 app_health()  { case "$1" in api) echo "${API_HEALTH_URL}";; frontend) echo "${FRONTEND_HEALTH_URL}";; esac; }
 app_protect() { case "$1" in api) echo "${PROTECT_PATHS_API}";; frontend) echo "${PROTECT_PATHS_FRONTEND}";; esac; }
-app_publish_dir() { echo "${REPO_ROOT}/$(app_project "$1")/bin/Release/net10.0/${PUBLISH_RID}/publish"; }
+app_publish_dir() { echo "${REPO_ROOT}/$(app_project "$1")/bin/Release/net11.0/${PUBLISH_RID}/publish"; }
 
 MANIFEST=".plaat-manifest"
 
