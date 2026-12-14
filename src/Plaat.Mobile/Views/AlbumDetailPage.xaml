@@ -14,7 +14,7 @@
         <!-- Single scrollable root: CollectionView.Header holds the non-list album info/actions,
              rather than nesting a CollectionView inside a ScrollView (which needs a fragile fixed
              height to avoid collapsing, since CollectionView normally owns its own scrolling). -->
-        <CollectionView Grid.Row="0" ItemsSource="{Binding TrackGroups}" IsGrouped="True">
+        <CollectionView x:Name="TrackList" Grid.Row="0" ItemsSource="{Binding TrackGroups}" IsGrouped="True" ItemsUpdatingScrollMode="KeepScrollOffset">
             <CollectionView.GroupHeaderTemplate>
                 <DataTemplate x:DataType="vm:TrackDiscGroup">
                     <!-- Empty name = single-disc album. Hiding the label isn't enough - the group
