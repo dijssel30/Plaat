@@ -12,7 +12,7 @@
              Title="{Binding Title}">
 
     <Grid RowDefinitions="*,Auto">
-        <CollectionView Grid.Row="0" ItemsSource="{Binding Tracks}">
+        <CollectionView Grid.Row="0" ItemsSource="{Binding Tracks}" ItemsUpdatingScrollMode="KeepScrollOffset">
             <CollectionView.Header>
                 <VerticalStackLayout Padding="16" Spacing="12">
                     <Border Style="{StaticResource ArtLarge}" HorizontalOptions="Center"
