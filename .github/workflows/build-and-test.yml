@@ -10,6 +10,7 @@ on:
     - '**.csproj'
     - '**.slnx'
     - '**.razor'
+    - '**.xaml'
 
 env:
   DOTNET_VERSION: '11.0.x'
