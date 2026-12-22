@@ -3,7 +3,7 @@ namespace Plaat.Infrastructure.Discogs;
 /// <summary>
 /// Client for looking up artist metadata (bio, image, cross-references) from the Discogs API.
 /// </summary>
-public interface IDiscogsClient
+public interface IDiscogsService
 {
     /// <summary>
     /// Searches Discogs for an artist whose name matches <paramref name="name"/> exactly

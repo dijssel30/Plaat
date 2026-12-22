@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Plaat.Biz.BackgroundServices;
@@ -28,7 +29,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<SmartPlaylistCountService>();
         services.AddSingleton<DatabaseBackupService>();
 
-        services.AddHttpClient();
         services.AddDiscogsClient();
         services.AddSingleton<ArtistEnrichmentQueueService>();
 

@@ -10,7 +10,7 @@ namespace Plaat.Infrastructure.Discogs;
 /// profile (at enrichment time), not on every render. The result is HTML-encoded before any of
 /// our own tags are inserted, so it is safe to render as raw markup (e.g. Blazor's MarkupString).
 /// </summary>
-public sealed partial class DiscogsProfileFormatter(IDiscogsClient client)
+public sealed partial class DiscogsProfileFormatter(IDiscogsService service)
 {
     public async Task<string> Format(string profile, CancellationToken cancellationToken)
     {
@@ -54,7 +54,7 @@ public sealed partial class DiscogsProfileFormatter(IDiscogsClient client)
     {
         try
         {
-            return await client.ResolveReferenceName(type, id, cancellationToken) ?? fallback;
+            return await service.ResolveReferenceName(type, id, cancellationToken) ?? fallback;
         }
         catch (Exception)
         {

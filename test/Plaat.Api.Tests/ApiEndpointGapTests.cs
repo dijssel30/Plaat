@@ -1,6 +1,6 @@
+using System.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
-using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -17,20 +17,13 @@ namespace Plaat.Api.Tests;
 /// admin scan/import triggers, favorites, cover and Discogs image serving, and user edge cases.
 /// Each test uses its own IDs, since the repository substitutes are shared across the class.
 /// </summary>
-public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
+public sealed class ApiEndpointGapTests(ApiGapFactory factory) : IClassFixture<ApiGapFactory>
 {
-    private readonly ApiGapFactory _factory;
-    private readonly HttpClient _client;
-
-    public ApiEndpointGapTests(ApiGapFactory factory)
-    {
-        _factory = factory;
-        _client = factory.CreateClient();
-    }
+    private readonly HttpClient _client = factory.CreateClient();
 
     private string TempFile(string name, string content = "")
     {
-        var path = Path.Combine(_factory.WorkPath, $"{Guid.NewGuid():N}-{name}");
+        var path = Path.Combine(factory.WorkPath, $"{Guid.NewGuid():N}-{name}");
         File.WriteAllText(path, content);
 
         return path;
@@ -42,17 +35,16 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     }
 
     // ---- auth ----
-
     private void GivenPasswordHash(string username, string hash)
     {
-        _factory.UserRepository.GetPasswordHash(username, Arg.Any<CancellationToken>()).Returns(hash);
+        factory.UserRepository.GetPasswordHash(username, Arg.Any<CancellationToken>()).Returns(hash);
     }
 
     [Fact]
     public async Task Login_ValidCredentials_ReturnsAccessTokenForThatUserAndARefreshToken()
     {
         GivenPasswordHash("alice", new PasswordHasher<string>().HashPassword("alice", ApiGapFactory.Password));
-        _factory.UserRepository.CreateRefreshToken("alice", Arg.Any<CancellationToken>())
+        factory.UserRepository.CreateRefreshToken("alice", Arg.Any<CancellationToken>())
             .Returns(new RequestRefreshTokenResult("refresh-1", DateTime.UtcNow.AddDays(30)));
 
         var response = await _client.PostAsJsonAsync("/api/auth/login", new LoginRequest("alice", ApiGapFactory.Password));
@@ -69,7 +61,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     public async Task Login_AdminUser_GetsAdminRoleClaim()
     {
         GivenPasswordHash("testuser", new PasswordHasher<string>().HashPassword("testuser", ApiGapFactory.Password));
-        _factory.UserRepository.CreateRefreshToken("testuser", Arg.Any<CancellationToken>())
+        factory.UserRepository.CreateRefreshToken("testuser", Arg.Any<CancellationToken>())
             .Returns(new RequestRefreshTokenResult("refresh-admin", DateTime.UtcNow.AddDays(30)));
 
         var response = await _client.PostAsJsonAsync("/api/auth/login", new LoginRequest("testuser", ApiGapFactory.Password));
@@ -91,7 +83,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task Login_UnknownUser_IsUnauthorized()
     {
-        _factory.UserRepository.GetPasswordHash("ghost", Arg.Any<CancellationToken>()).Returns((string?)null);
+        factory.UserRepository.GetPasswordHash("ghost", Arg.Any<CancellationToken>()).Returns((string?)null);
 
         var response = await _client.PostAsJsonAsync("/api/auth/login", new LoginRequest("ghost", "whatever"));
 
@@ -106,13 +98,13 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
             CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV2
         }));
         GivenPasswordHash("alice", legacyHasher.HashPassword("alice", ApiGapFactory.Password));
-        _factory.UserRepository.CreateRefreshToken("alice", Arg.Any<CancellationToken>())
+        factory.UserRepository.CreateRefreshToken("alice", Arg.Any<CancellationToken>())
             .Returns(new RequestRefreshTokenResult("refresh-2", DateTime.UtcNow.AddDays(30)));
 
         var response = await _client.PostAsJsonAsync("/api/auth/login", new LoginRequest("alice", ApiGapFactory.Password));
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        await _factory.UserRepository.Received().UpdateHashedPassword("alice", Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await factory.UserRepository.Received().UpdateHashedPassword("alice", Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -153,7 +145,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task Refresh_ValidToken_ReturnsRotatedPair()
     {
-        _factory.UserRepository.RotateRefreshToken("good-refresh", Arg.Any<CancellationToken>())
+        factory.UserRepository.RotateRefreshToken("good-refresh", Arg.Any<CancellationToken>())
             .Returns(new RefreshTokenRotationResult("alice", "next-refresh", DateTime.UtcNow.AddDays(30)));
 
         var response = await _client.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest("good-refresh"));
@@ -165,7 +157,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task Refresh_RevokedOrUnknownToken_IsUnauthorized()
     {
-        _factory.UserRepository.RotateRefreshToken("bad-refresh", Arg.Any<CancellationToken>())
+        factory.UserRepository.RotateRefreshToken("bad-refresh", Arg.Any<CancellationToken>())
             .Returns((RefreshTokenRotationResult?)null);
 
         var response = await _client.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest("bad-refresh"));
@@ -178,7 +170,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task GetAllPlaylists_ReturnsTheUsersPlaylists()
     {
-        _factory.PlaylistRepository.GetAllPlaylists(1, Arg.Any<CancellationToken>())
+        factory.PlaylistRepository.GetAllPlaylists(1, Arg.Any<CancellationToken>())
             .Returns([new PlaylistOnlyDto { Id = 3, PlaylistName = "Mine", IsSmart = false, TrackCount = 2, IsPinned = true }]);
 
         var playlists = await _client.GetFromJsonAsync<PlaylistOnlyDto[]>("/api/playlists");
@@ -192,15 +184,15 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
         var response = await _client.PostAsJsonAsync("/api/playlists/AC%2FDC mix", new uint[] { 1, 2 });
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        await _factory.PlaylistRepository.Received(1).CreatePlaylist(
+        await factory.PlaylistRepository.Received(1).CreatePlaylist(
             "AC/DC mix", 1, Arg.Is<IReadOnlyCollection<uint>>(ids => ids!.SequenceEqual(new uint[] { 1, 2 })), Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task CreatePlaylist_NameTaken_ReturnsConflict()
     {
-        _factory.PlaylistRepository.CreatePlaylist("Taken", 1, Arg.Any<IReadOnlyCollection<uint>>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new System.Data.DuplicateNameException()));
+        factory.PlaylistRepository.CreatePlaylist("Taken", 1, Arg.Any<IReadOnlyCollection<uint>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new DuplicateNameException()));
 
         var response = await _client.PostAsJsonAsync("/api/playlists/Taken", Array.Empty<uint>());
 
@@ -213,13 +205,13 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
         var response = await _client.GetAsync("/api/playlists/nope%2Fnothing");
 
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        await _factory.PlaylistRepository.Received().GetPlaylist("nope/nothing", 1, Arg.Any<CancellationToken>());
+        await factory.PlaylistRepository.Received().GetPlaylist("nope/nothing", 1, Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task GetSmartPlaylistRules_ReturnsRulesOrNoContent()
     {
-        _factory.PlaylistRepository.GetSmartPlaylistRules(501, 1, Arg.Any<CancellationToken>())
+        factory.PlaylistRepository.GetSmartPlaylistRules(501, 1, Arg.Any<CancellationToken>())
             .Returns(new SmartPlaylistRulesDto { RootGroup = new SmartPlaylistRuleGroupDto(), Limit = 4 });
 
         (await _client.GetFromJsonAsync<SmartPlaylistRulesDto>("/api/playlists/smart/501/rules"))!.Limit.ShouldBe(4);
@@ -229,7 +221,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task UpdateSmartPlaylist_ReturnsOkOrNotFound()
     {
-        _factory.PlaylistRepository.UpdateSmartPlaylist(
+        factory.PlaylistRepository.UpdateSmartPlaylist(
                 511, 1, Arg.Any<SmartPlaylistRuleGroupDto>(), null, null, Arg.Any<CancellationToken>())
             .Returns(true);
         var request = new CreateSmartPlaylistRequest { RootGroup = new SmartPlaylistRuleGroupDto() };
@@ -246,17 +238,17 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
         (await _client.DeleteAsync("/api/playlists/521?isSmart=true")).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await _client.PutAsJsonAsync("/api/playlists/521/pin", new SetPlaylistPinnedRequest(false, true))).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        await _factory.PlaylistRepository.Received(1).AddToPlaylist(
+        await factory.PlaylistRepository.Received(1).AddToPlaylist(
             521, 1, Arg.Is<IReadOnlyCollection<uint>>(ids => ids!.Single() == 9), Arg.Any<CancellationToken>());
-        await _factory.PlaylistRepository.Received(1).RemoveFromPlaylist(521, 1, 9, Arg.Any<CancellationToken>());
-        await _factory.PlaylistRepository.Received(1).RemovePlaylist(521, true, 1, Arg.Any<CancellationToken>());
-        await _factory.PlaylistRepository.Received(1).SetPlaylistPinned(521, false, 1, true, Arg.Any<CancellationToken>());
+        await factory.PlaylistRepository.Received(1).RemoveFromPlaylist(521, 1, 9, Arg.Any<CancellationToken>());
+        await factory.PlaylistRepository.Received(1).RemovePlaylist(521, true, 1, Arg.Any<CancellationToken>());
+        await factory.PlaylistRepository.Received(1).SetPlaylistPinned(521, false, 1, true, Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task ReorderPlaylist_ReturnsOkOrBadRequest()
     {
-        _factory.PlaylistRepository.ReorderPlaylist(531, 1, Arg.Any<IReadOnlyList<uint>>(), Arg.Any<CancellationToken>()).Returns(true);
+        factory.PlaylistRepository.ReorderPlaylist(531, 1, Arg.Any<IReadOnlyList<uint>>(), Arg.Any<CancellationToken>()).Returns(true);
 
         (await _client.PutAsJsonAsync("/api/playlists/531/order", new uint[] { 2, 1 })).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await _client.PutAsJsonAsync("/api/playlists/532/order", new uint[] { 2, 1 })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -278,13 +270,13 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task ScanFolder_StartsAScanOfTheDecodedPath()
     {
-        var folder = Path.Combine(_factory.WorkPath, "scan-me");
+        var folder = Path.Combine(factory.WorkPath, "scan-me");
 
         var response = await _client.PostAsync($"/api/music/folder/{Encode(folder)}/scan", null);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await response.Content.ReadFromJsonAsync<bool>()).ShouldBeTrue();
-        await WaitFor(() => _factory.MusicScanner.ReceivedCalls().Any(c => c.GetArguments().Contains(folder)));
+        await WaitFor(() => factory.MusicScanner.ReceivedCalls().Any(c => c.GetArguments().Contains(folder)));
     }
 
     [Fact]
@@ -297,7 +289,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
         (await _client.PostAsync($"/api/music/file/{Encode("/nonexistent/x.csv")}/scan", null)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await _client.PostAsync($"/api/music/file/{Encode(csv)}/scan", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        await WaitFor(() => _factory.MusicScanner.ReceivedCalls().Any(c => c.GetArguments().Contains(csv)));
+        await WaitFor(() => factory.MusicScanner.ReceivedCalls().Any(c => c.GetArguments().Contains(csv)));
     }
 
     [Fact]
@@ -311,8 +303,8 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
         (await _client.PostAsync($"/api/music/file/{Encode(xml)}/import-itunes-library?importMissingTracks=true", null))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        await WaitFor(() => _factory.ItunesImporter.ReceivedCalls().Any());
-        await _factory.ItunesImporter.Received(1).Import(xml, 1, true, Arg.Any<CancellationToken>());
+        await WaitFor(() => factory.ItunesImporter.ReceivedCalls().Any());
+        await factory.ItunesImporter.Received(1).Import(xml, 1, true, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -327,7 +319,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task ReloadMetadata_ReturnsOkOrNotFound()
     {
-        _factory.MusicScanner.ReloadTrackMetadata(601, Arg.Any<CancellationToken>()).Returns(true);
+        factory.MusicScanner.ReloadTrackMetadata(601, Arg.Any<CancellationToken>()).Returns(true);
 
         (await _client.PostAsync("/api/music/601/reload-metadata", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await _client.PostAsync("/api/music/602/reload-metadata", null)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -336,11 +328,11 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task RecentlyAdded_AsksForTheLastWeek()
     {
-        _factory.TrackRepository.GetRecentlyAdded(Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(new RecentlyAddedDto());
+        factory.TrackRepository.GetRecentlyAdded(Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(new RecentlyAddedDto());
 
         (await _client.GetAsync("/api/music/recently-added")).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        await _factory.TrackRepository.Received().GetRecentlyAdded(
+        await factory.TrackRepository.Received().GetRecentlyAdded(
             Arg.Is<DateTime>(d => Math.Abs((DateTime.UtcNow.AddDays(-7) - d).TotalMinutes) < 5), Arg.Any<CancellationToken>());
     }
 
@@ -351,7 +343,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     {
         await _client.GetAsync($"/api/music/recently-played?take={requested}");
 
-        await _factory.TrackRepository.Received().GetRecentlyPlayed(expected, Arg.Any<CancellationToken>());
+        await factory.TrackRepository.Received().GetRecentlyPlayed(expected, Arg.Any<CancellationToken>());
     }
 
     // ---- favorites ----
@@ -359,14 +351,14 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task AlbumFavorite_GetAddRemove()
     {
-        _factory.AlbumRepository.IsAlbumFavorite(701, 1, Arg.Any<CancellationToken>()).Returns(true);
+        factory.AlbumRepository.IsAlbumFavorite(701, 1, Arg.Any<CancellationToken>()).Returns(true);
 
         (await _client.GetFromJsonAsync<bool>("/api/albums/701/favorite")).ShouldBeTrue();
         (await _client.PutAsync("/api/albums/701/favorite", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await _client.DeleteAsync("/api/albums/701/favorite")).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        await _factory.AlbumRepository.Received(1).SetAlbumFavorite(701, 1, true, Arg.Any<CancellationToken>());
-        await _factory.AlbumRepository.Received(1).SetAlbumFavorite(701, 1, false, Arg.Any<CancellationToken>());
+        await factory.AlbumRepository.Received(1).SetAlbumFavorite(701, 1, true, Arg.Any<CancellationToken>());
+        await factory.AlbumRepository.Received(1).SetAlbumFavorite(701, 1, false, Arg.Any<CancellationToken>());
     }
 
     // ---- album cover upload ----
@@ -382,14 +374,14 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task UploadAlbumCover_WebpImage_IsStoredAsWebp()
     {
-        _factory.AlbumRepository.SetCoverArt(711, Arg.Any<string>(), Arg.Any<string>(), "image/webp", Arg.Any<CancellationToken>())
+        factory.AlbumRepository.SetCoverArt(711, Arg.Any<string>(), Arg.Any<string>(), "image/webp", Arg.Any<CancellationToken>())
             .Returns(true);
         byte[] webp = [.. "RIFF"u8, 0, 0, 0, 0, .. "WEBP"u8, 1, 2];
 
         var response = await _client.PostAsync("/api/albums/711/cover", ImageForm(webp));
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        await _factory.AlbumRepository.Received(1).SetCoverArt(
+        await factory.AlbumRepository.Received(1).SetCoverArt(
             711, Arg.Is<string>(p => p!.EndsWith(".webp")), Arg.Any<string>(), "image/webp", Arg.Any<CancellationToken>());
     }
 
@@ -399,7 +391,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
         (await _client.PostAsync("/api/albums/712/cover", ImageForm([]))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await _client.PostAsync("/api/albums/712/cover", ImageForm(new byte[(15 * 1024 * 1024) + 1]))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
-        await _factory.AlbumRepository.DidNotReceive().SetCoverArt(
+        await factory.AlbumRepository.DidNotReceive().SetCoverArt(
             712, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
@@ -408,14 +400,14 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task Cover_MissingNonImageOrEmpty_FallsBackToTheDefaultJpeg()
     {
-        var empty = Path.Combine(_factory.ImagesPath, "empty.png");
+        var empty = Path.Combine(factory.ImagesPath, "empty.png");
         await File.WriteAllBytesAsync(empty, []);
-        _factory.AlbumRepository.GetCoverArt(721, Arg.Any<CancellationToken>()).Returns((CoverArtDto?)null);
-        _factory.AlbumRepository.GetCoverArt(722, Arg.Any<CancellationToken>())
+        factory.AlbumRepository.GetCoverArt(721, Arg.Any<CancellationToken>()).Returns((CoverArtDto?)null);
+        factory.AlbumRepository.GetCoverArt(722, Arg.Any<CancellationToken>())
             .Returns(new CoverArtDto { Path = "x.txt", Hash = "H1", MimeType = "text/plain" });
-        _factory.AlbumRepository.GetCoverArt(723, Arg.Any<CancellationToken>())
+        factory.AlbumRepository.GetCoverArt(723, Arg.Any<CancellationToken>())
             .Returns(new CoverArtDto { Path = "gone.png", Hash = "H2", MimeType = "image/png" });
-        _factory.AlbumRepository.GetCoverArt(724, Arg.Any<CancellationToken>())
+        factory.AlbumRepository.GetCoverArt(724, Arg.Any<CancellationToken>())
             .Returns(new CoverArtDto { Path = "empty.png", Hash = "H3", MimeType = "image/png" });
 
         foreach (var id in new[] { 721, 722, 723, 724 })
@@ -432,10 +424,10 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     public async Task Cover_ServesAbsoluteAndImagesFolderRelativePaths()
     {
         var absolute = TempFile("folder-cover.jpg", "jpeg-bytes");
-        await File.WriteAllTextAsync(Path.Combine(_factory.ImagesPath, "stored.webp"), "webp-bytes");
-        _factory.TrackRepository.GetCoverArt(731, Arg.Any<CancellationToken>())
+        await File.WriteAllTextAsync(Path.Combine(factory.ImagesPath, "stored.webp"), "webp-bytes");
+        factory.TrackRepository.GetCoverArt(731, Arg.Any<CancellationToken>())
             .Returns(new CoverArtDto { Path = absolute, Hash = "ABS", MimeType = "image/jpeg" });
-        _factory.TrackRepository.GetCoverArt(732, Arg.Any<CancellationToken>())
+        factory.TrackRepository.GetCoverArt(732, Arg.Any<CancellationToken>())
             .Returns(new CoverArtDto { Path = "stored.webp", Hash = "REL", MimeType = "image/webp" });
 
         var first = await _client.GetAsync("/api/cover/track/731");
@@ -456,9 +448,9 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     public async Task DiscogsImage_IsServedWithAMimeTypeFromItsExtension(string fileName, string mimeType)
     {
         var stored = $"{Guid.NewGuid():N}-{fileName}";
-        await File.WriteAllTextAsync(Path.Combine(_factory.ImagesPath, stored), "img");
+        await File.WriteAllTextAsync(Path.Combine(factory.ImagesPath, stored), "img");
         var artistId = (uint)(800 + mimeType.Length + fileName.Length);
-        _factory.ArtistRepository.GetDiscogsImagePath(artistId, Arg.Any<CancellationToken>()).Returns(stored);
+        factory.ArtistRepository.GetDiscogsImagePath(artistId, Arg.Any<CancellationToken>()).Returns(stored);
 
         var response = await _client.GetAsync($"/api/artists/{artistId}/discogs-image");
 
@@ -469,7 +461,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task DiscogsImage_FileMissingOnDisk_ReturnsNoContent()
     {
-        _factory.ArtistRepository.GetDiscogsImagePath(851, Arg.Any<CancellationToken>()).Returns("missing.jpg");
+        factory.ArtistRepository.GetDiscogsImagePath(851, Arg.Any<CancellationToken>()).Returns("missing.jpg");
 
         (await _client.GetAsync("/api/artists/851/discogs-image")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
@@ -480,8 +472,8 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
         (await _client.PostAsync("/api/artists/861/discogs/refresh", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await _client.PostAsJsonAsync("/api/artists/862/discogs/force", new ForceDiscogsArtistRequest(4242))).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        await _factory.ArtistRepository.Received().ResetToNotAttempted(861, Arg.Any<CancellationToken>());
-        await _factory.ArtistRepository.Received().ResetToNotAttempted(862, Arg.Any<CancellationToken>());
+        await factory.ArtistRepository.Received().ResetToNotAttempted(861, Arg.Any<CancellationToken>());
+        await factory.ArtistRepository.Received().ResetToNotAttempted(862, Arg.Any<CancellationToken>());
     }
 
     // ---- users ----
@@ -492,13 +484,13 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
         var response = await _client.PostAsJsonAsync("/api/users", new CreateUserRequest { Username = " ab  ", Password = "password123" });
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        await _factory.UserRepository.DidNotReceive().CreateUser("ab", Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+        await factory.UserRepository.DidNotReceive().CreateUser("ab", Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task CurrentUserAndLoudnessSetting_RequireAKnownUser()
     {
-        _factory.UserRepository.GetCurrentUser(1, Arg.Any<CancellationToken>()).Returns(
+        factory.UserRepository.GetCurrentUser(1, Arg.Any<CancellationToken>()).Returns(
             (CurrentUserDto?)null,
             (CurrentUserDto?)null,
             new CurrentUserDto("testuser", true, false),
@@ -511,34 +503,34 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
         (await _client.PutAsJsonAsync("/api/users/me/loudness-normalization", new SetLoudnessNormalizationRequest(true)))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        await _factory.UserRepository.Received(1).SetLoudnessNormalizationEnabled("testuser", true, Arg.Any<CancellationToken>());
+        await factory.UserRepository.Received(1).SetLoudnessNormalizationEnabled("testuser", true, Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task ChangeOwnPassword_UnknownCallerOrMissingHash_IsUnauthorized()
     {
-        _factory.UserRepository.GetById(1, Arg.Any<CancellationToken>()).Returns(
+        factory.UserRepository.GetById(1, Arg.Any<CancellationToken>()).Returns(
             (UserSummaryDto?)null,
             new UserSummaryDto(1, "hashless", true));
-        _factory.UserRepository.GetPasswordHash("hashless", Arg.Any<CancellationToken>()).Returns((string?)null);
+        factory.UserRepository.GetPasswordHash("hashless", Arg.Any<CancellationToken>()).Returns((string?)null);
         var request = new ChangePasswordRequest("old-password", "new-password");
 
         (await _client.PutAsJsonAsync("/api/users/me/password", request)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await _client.PutAsJsonAsync("/api/users/me/password", request)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
-        await _factory.UserRepository.DidNotReceive().UpdateHashedPassword("hashless", Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await factory.UserRepository.DidNotReceive().UpdateHashedPassword("hashless", Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task SetUserAdmin_RevokingAnUnknownUser_IsNotFound()
     {
-        _factory.UserRepository.GetById(1, Arg.Any<CancellationToken>()).Returns((UserSummaryDto?)null);
-        _factory.UserRepository.SetIsAdmin("nobody", false, Arg.Any<CancellationToken>()).Returns(false);
+        factory.UserRepository.GetById(1, Arg.Any<CancellationToken>()).Returns((UserSummaryDto?)null);
+        factory.UserRepository.SetIsAdmin("nobody", false, Arg.Any<CancellationToken>()).Returns(false);
 
         var response = await _client.PutAsJsonAsync("/api/users/nobody/admin", new SetAdminRequest(false));
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        await _factory.UserRepository.DidNotReceive().RevokeAllRefreshTokens("nobody", Arg.Any<CancellationToken>());
+        await factory.UserRepository.DidNotReceive().RevokeAllRefreshTokens("nobody", Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -547,7 +539,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [InlineData(180, null)]
     public async Task SetTrackTrim_PointsOutsideTheTrack_AreRejected(int? startSeconds, int? endSeconds)
     {
-        _factory.TrackRepository.GetDuration(901, Arg.Any<CancellationToken>()).Returns(TimeSpan.FromMinutes(3));
+        factory.TrackRepository.GetDuration(901, Arg.Any<CancellationToken>()).Returns(TimeSpan.FromMinutes(3));
         var request = new SetTrackTrimRequest(
             startSeconds is { } s ? TimeSpan.FromSeconds(s) : null,
             endSeconds is { } e ? TimeSpan.FromSeconds(e) : null);
@@ -558,11 +550,11 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task EnrichArtist_WhenEnrichmentRuns_ReturnsTheRefreshedArtist()
     {
-        _factory.ArtistRepository.GetArtist(871, Arg.Any<CancellationToken>()).Returns(
+        factory.ArtistRepository.GetArtist(871, Arg.Any<CancellationToken>()).Returns(
             new ArtistDetailsDto { Id = 871, Name = "Before", DiscogsLookupStatus = ArtistDiscogsLookupStatus.NotAttempted },
             new ArtistDetailsDto { Id = 871, Name = "After", DiscogsLookupStatus = ArtistDiscogsLookupStatus.Found });
-        _factory.ArtistRepository.TryClaimForEnrichment(871, Arg.Any<CancellationToken>()).Returns(true);
-        _factory.ArtistRepository.GetArtistName(871, Arg.Any<CancellationToken>()).Returns((string?)null);
+        factory.ArtistRepository.TryClaimForEnrichment(871, Arg.Any<CancellationToken>()).Returns(true);
+        factory.ArtistRepository.GetArtistName(871, Arg.Any<CancellationToken>()).Returns((string?)null);
 
         var response = await _client.PostAsync("/api/artists/871/enrich", null);
 
@@ -574,7 +566,7 @@ public sealed class ApiEndpointGapTests : IClassFixture<ApiGapFactory>
     [Fact]
     public async Task ClearState_RemovesTheSavedPlaybackState()
     {
-        _factory.TrackRepository.GetDuration(Arg.Any<uint>(), Arg.Any<CancellationToken>()).Returns(TimeSpan.FromMinutes(3));
+        factory.TrackRepository.GetDuration(Arg.Any<uint>(), Arg.Any<CancellationToken>()).Returns(TimeSpan.FromMinutes(3));
         await _client.PostAsJsonAsync("/api/state/playlist", new PlaylistState { CurrentTrack = 1, TrackIds = [1, 2] });
         (await _client.GetAsync("/api/state")).StatusCode.ShouldBe(HttpStatusCode.OK);
 

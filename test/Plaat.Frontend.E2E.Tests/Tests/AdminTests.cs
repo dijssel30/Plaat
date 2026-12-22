@@ -27,16 +27,16 @@ public sealed class AdminTests(PlaatE2EFixture fixture)
         await page.GotoAsync("/admin");
         await page.ClickAsync("text=Monitored Folders");
 
-        await Assertions.Expect(page.Locator("td", new() { HasText = fixture.Catalog.MonitoredFolder.Path })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("td", new PageLocatorOptions { HasText = fixture.Catalog.MonitoredFolder.Path })).ToBeVisibleAsync();
 
         var newFolderPath = $"/music/e2e-{Guid.NewGuid():N}";
         await page.FillAsync("input[placeholder='/path/to/music']", newFolderPath);
         // Not "text=Add Folder": that also matches the <h3>Add Folder</h3> heading above the
         // button, and the legacy ClickAsync(selector) overload silently clicks the first match
         // (the heading) instead of erroring on the ambiguity the way locator-based strict mode would.
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add Folder" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Add Folder" }).ClickAsync();
 
-        await Assertions.Expect(page.Locator("td", new() { HasText = newFolderPath })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("td", new PageLocatorOptions { HasText = newFolderPath })).ToBeVisibleAsync();
     }
 
     [Fact]

@@ -15,10 +15,11 @@ namespace Plaat.Biz.Workers;
 public partial class ArtistEnrichmentQueueService : IDisposable
 {
     private readonly IArtistRepository _artistRepository;
-    private readonly IDiscogsClient _discogsClient;
+    private readonly IDiscogsService _discogsService;
     private readonly DiscogsProfileFormatter _profileFormatter;
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly PlaatOptions _options;
+    private readonly DiscogsOptions _options;
+    private readonly PlaatOptions _plaatOptions;
     private readonly ILogger<ArtistEnrichmentQueueService> _logger;
     private readonly Channel<ArtistEnrichmentJob> _jobs = Channel.CreateUnbounded<ArtistEnrichmentJob>();
     // ReSharper disable once NotAccessedField.Local
@@ -27,17 +28,19 @@ public partial class ArtistEnrichmentQueueService : IDisposable
 
     public ArtistEnrichmentQueueService(
         IArtistRepository artistRepository,
-        IDiscogsClient discogsClient,
+        IDiscogsService discogsService,
         IHttpClientFactory httpClientFactory,
-        PlaatOptions options,
-        ILogger<ArtistEnrichmentQueueService> logger)
+        DiscogsOptions options,
+        ILogger<ArtistEnrichmentQueueService> logger,
+        PlaatOptions plaatOptions)
     {
         _artistRepository = artistRepository;
-        _discogsClient = discogsClient;
-        _profileFormatter = new DiscogsProfileFormatter(discogsClient);
+        _discogsService = discogsService;
+        _profileFormatter = new DiscogsProfileFormatter(discogsService);
         _httpClientFactory = httpClientFactory;
         _options = options;
         _logger = logger;
+        _plaatOptions = plaatOptions;
         _processingLoop = Task.Run(() => ProcessJobsAsync(CancellationToken.None));
     }
 
@@ -45,7 +48,7 @@ public partial class ArtistEnrichmentQueueService : IDisposable
     {
         get
         {
-            return _options.DiscogsSettings?.Enabled == true;
+            return _options.Enabled;
         }
     }
 
@@ -139,7 +142,7 @@ public partial class ArtistEnrichmentQueueService : IDisposable
         if (job.ForcedDiscogsId is { } forcedId)
         {
             discogsArtistId = forcedId;
-            details = await _discogsClient.GetArtistById(forcedId, ct);
+            details = await _discogsService.GetArtistById(forcedId, ct);
 
             if (details is null)
             {
@@ -150,7 +153,7 @@ public partial class ArtistEnrichmentQueueService : IDisposable
         }
         else
         {
-            var match = await _discogsClient.SearchArtistByExactName(name, ct);
+            var match = await _discogsService.SearchArtistByExactName(name, ct);
 
             if (match is null)
             {
@@ -160,7 +163,7 @@ public partial class ArtistEnrichmentQueueService : IDisposable
             }
 
             discogsArtistId = match.Id;
-            details = await _discogsClient.GetArtistById(match.Id, ct);
+            details = await _discogsService.GetArtistById(match.Id, ct);
 
             if (details is null)
             {
@@ -202,7 +205,7 @@ public partial class ArtistEnrichmentQueueService : IDisposable
         }
 
         var fileName = $"{Guid.NewGuid()}{extension}";
-        var filePath = Path.Join(_options.ImagesStoragePath, fileName);
+        var filePath = Path.Join(_plaatOptions.ImagesStoragePath, fileName);
 
         await using var fileStream = File.OpenWrite(filePath);
 

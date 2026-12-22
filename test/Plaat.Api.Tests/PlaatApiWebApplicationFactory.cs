@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using NSubstitute;
 using Plaat.Biz.Options;
 using Plaat.Db.Repositories;
+using Plaat.Infrastructure.Discogs;
 
 namespace Plaat.Api.Tests;
 
@@ -57,8 +58,9 @@ public class PlaatApiWebApplicationFactory : WebApplicationFactory<Program>
                 ImagesStoragePath = "/images",
                 TargetReconvertedPath = "/reconverted",
                 JwtOptions = new JwtOptions { Key = "a-signing-key-that-is-long-enough-for-hs256" },
-                DiscogsSettings = new DiscogsSettings { Enabled = true }
             });
+
+            services.AddSingleton(new DiscogsOptions { Enabled = true, PersonalAccessToken = "" });
 
             // Replace the Basic auth scheme with a test scheme that always authenticates as admin
             services.AddAuthentication("Test")
