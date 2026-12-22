@@ -9,6 +9,7 @@ using Plaat.Biz.Options;
 using Plaat.Biz.Scanners;
 using Plaat.Db;
 using Plaat.Db.Models;
+using Plaat.Infrastructure.Discogs;
 
 namespace Plaat.Api.Tests;
 
@@ -30,18 +31,12 @@ public sealed class ApiGapFactory : PlaatApiWebApplicationFactory
 
     public string ImagesPath
     {
-        get
-        {
-            return Path.Combine(_root, "images");
-        }
+        get { return Path.Combine(_root, "images"); }
     }
 
     public string WorkPath
     {
-        get
-        {
-            return _root;
-        }
+        get { return _root; }
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -59,7 +54,10 @@ public sealed class ApiGapFactory : PlaatApiWebApplicationFactory
             if (!context.Users.Any(u => u.Username == "alice" || u.Username == "testuser"))
             {
                 context.AddRange(
-                    new User { Username = "testuser", PasswordHash = hasher.HashPassword("testuser", Password), IsAdmin = true },
+                    new User
+                    {
+                        Username = "testuser", PasswordHash = hasher.HashPassword("testuser", Password), IsAdmin = true
+                    },
                     new User { Username = "alice", PasswordHash = hasher.HashPassword("alice", Password) });
                 context.SaveChanges();
             }
@@ -79,6 +77,7 @@ public sealed class ApiGapFactory : PlaatApiWebApplicationFactory
                 JwtOptions = new JwtOptions { Key = "a-signing-key-that-is-long-enough-for-hs256" },
                 RateLimitSettings = new RateLimitSettings { Enabled = false }
             });
+            services.AddSingleton(new DiscogsOptions { Enabled = true, PersonalAccessToken = "" });
         });
     }
 
