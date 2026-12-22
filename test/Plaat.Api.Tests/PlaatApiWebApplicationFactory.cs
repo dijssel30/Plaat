@@ -57,7 +57,6 @@ public class PlaatApiWebApplicationFactory : WebApplicationFactory<Program>
                 ImagesStoragePath = "/images",
                 TargetReconvertedPath = "/reconverted",
                 JwtOptions = new JwtOptions { Key = "a-signing-key-that-is-long-enough-for-hs256" },
-                DiscogsSettings = new DiscogsSettings { Enabled = true }
             });
 
             // Replace the Basic auth scheme with a test scheme that always authenticates as admin

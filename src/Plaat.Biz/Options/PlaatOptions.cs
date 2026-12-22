@@ -42,12 +42,6 @@ public sealed class PlaatOptions
     public required JwtOptions JwtOptions { get; init; }
 
     /// <summary>
-    /// Options for the Discogs artist enrichment feature (summary/image lookup). Null or
-    /// <see cref="Options.DiscogsSettings.Enabled"/> false disables the feature entirely.
-    /// </summary>
-    public DiscogsSettings? DiscogsSettings { get; init; }
-
-    /// <summary>
     /// Options for the automatic database backup. Null or <see cref="Options.BackupSettings.Enabled"/>
     /// false disables it.
     /// </summary>

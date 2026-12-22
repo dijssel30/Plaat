@@ -14,14 +14,12 @@ namespace Plaat.Biz.Tests;
 
 public sealed class ArtistEnrichmentQueueServiceTests
 {
-    private static PlaatOptions BuildOptions(bool enabled)
+    private static DiscogsOptions BuildOptions(bool enabled)
     {
-        return new()
+        return new DiscogsOptions
         {
-            ImagesStoragePath = "/images",
-            TargetReconvertedPath = "/reconverted",
-            JwtOptions = new JwtOptions { Key = "test-key" },
-            DiscogsSettings = new DiscogsSettings { Enabled = enabled }
+            Enabled = enabled,
+            PersonalAccessToken = "Unit test"
         };
     }
 
@@ -34,7 +32,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
 
         return new ArtistEnrichmentQueueService(
-            artistRepository, discogsClient, httpClientFactory, BuildOptions(enabled), logger);
+            artistRepository, discogsClient, httpClientFactory, BuildOptions(enabled), logger, new() {ImagesStoragePath = "/images", TargetReconvertedPath = "/reconvert", JwtOptions = null!, });
     }
 
     private static async Task<bool> WaitUntil(Func<bool> condition, TimeSpan? timeout = null)
@@ -216,11 +214,10 @@ public sealed class ArtistEnrichmentQueueServiceTests
             ImagesStoragePath = imagesDir,
             TargetReconvertedPath = "/reconverted",
             JwtOptions = new JwtOptions { Key = "test-key" },
-            DiscogsSettings = new DiscogsSettings { Enabled = true }
         };
 
         return (new ArtistEnrichmentQueueService(
-            artistRepository, discogsClient, httpClientFactory, options, NullLogger<ArtistEnrichmentQueueService>.Instance), handler);
+            artistRepository, discogsClient, httpClientFactory, BuildOptions(true), NullLogger<ArtistEnrichmentQueueService>.Instance, options), handler);
     }
 
     private static IArtistRepository ClaimableArtist(string? name)
@@ -243,8 +240,8 @@ public sealed class ArtistEnrichmentQueueServiceTests
         };
         var artistRepository = Substitute.For<IArtistRepository>();
         var service = new ArtistEnrichmentQueueService(
-            artistRepository, Substitute.For<IDiscogsClient>(), Substitute.For<IHttpClientFactory>(), options,
-            NullLogger<ArtistEnrichmentQueueService>.Instance);
+            artistRepository, Substitute.For<IDiscogsClient>(), Substitute.For<IHttpClientFactory>(), BuildOptions(false),
+            NullLogger<ArtistEnrichmentQueueService>.Instance, options);
 
         (await service.EnrichAndWait(1, CancellationToken.None)).ShouldBeFalse();
         await artistRepository.DidNotReceiveWithAnyArgs().TryClaimForEnrichment(0, CancellationToken.None);

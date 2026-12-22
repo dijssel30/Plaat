@@ -18,7 +18,8 @@ public partial class ArtistEnrichmentQueueService : IDisposable
     private readonly IDiscogsClient _discogsClient;
     private readonly DiscogsProfileFormatter _profileFormatter;
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly PlaatOptions _options;
+    private readonly DiscogsOptions _options;
+    private readonly PlaatOptions _plaatOptions;
     private readonly ILogger<ArtistEnrichmentQueueService> _logger;
     private readonly Channel<ArtistEnrichmentJob> _jobs = Channel.CreateUnbounded<ArtistEnrichmentJob>();
     // ReSharper disable once NotAccessedField.Local
@@ -29,8 +30,9 @@ public partial class ArtistEnrichmentQueueService : IDisposable
         IArtistRepository artistRepository,
         IDiscogsClient discogsClient,
         IHttpClientFactory httpClientFactory,
-        PlaatOptions options,
-        ILogger<ArtistEnrichmentQueueService> logger)
+        DiscogsOptions options,
+        ILogger<ArtistEnrichmentQueueService> logger,
+        PlaatOptions plaatOptions)
     {
         _artistRepository = artistRepository;
         _discogsClient = discogsClient;
@@ -38,6 +40,7 @@ public partial class ArtistEnrichmentQueueService : IDisposable
         _httpClientFactory = httpClientFactory;
         _options = options;
         _logger = logger;
+        _plaatOptions = plaatOptions;
         _processingLoop = Task.Run(() => ProcessJobsAsync(CancellationToken.None));
     }
 
@@ -45,7 +48,7 @@ public partial class ArtistEnrichmentQueueService : IDisposable
     {
         get
         {
-            return _options.DiscogsSettings?.Enabled == true;
+            return _options.Enabled;
         }
     }
 
@@ -202,7 +205,7 @@ public partial class ArtistEnrichmentQueueService : IDisposable
         }
 
         var fileName = $"{Guid.NewGuid()}{extension}";
-        var filePath = Path.Join(_options.ImagesStoragePath, fileName);
+        var filePath = Path.Join(_plaatOptions.ImagesStoragePath, fileName);
 
         await using var fileStream = File.OpenWrite(filePath);
 

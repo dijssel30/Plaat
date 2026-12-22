@@ -77,7 +77,6 @@ public sealed class ApiGapFactory : PlaatApiWebApplicationFactory
                 ImagesStoragePath = ImagesPath,
                 TargetReconvertedPath = Path.Combine(_root, "reconverted"),
                 JwtOptions = new JwtOptions { Key = "a-signing-key-that-is-long-enough-for-hs256" },
-                DiscogsSettings = new DiscogsSettings { Enabled = true },
                 RateLimitSettings = new RateLimitSettings { Enabled = false }
             });
         });

@@ -32,7 +32,7 @@ var plaatOptions = configuration
 
 var discogsOptions = configuration
     .GetSection(nameof(DiscogsOptions))
-    .Get<DiscogsOptions>() ?? throw new Exception("DiscogsOptions is missing from config");
+    .Get<DiscogsOptions>() ?? new DiscogsOptions { PersonalAccessToken = null! };
 
 // HmacSha256 needs a signing key of at least 32 bytes; without this check a short key only fails
 // at the first login instead of at startup.

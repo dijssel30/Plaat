@@ -3,6 +3,11 @@ namespace Plaat.Infrastructure.Discogs;
 public sealed class DiscogsOptions
 {
     /// <summary>
+    /// Enable or disable discogs api client
+    /// </summary>
+    public bool Enabled { get; init; }
+
+    /// <summary>
     /// Personal Access Token (PAT) as requested from Discogs
     /// </summary>
     public required string PersonalAccessToken { get; init; }
