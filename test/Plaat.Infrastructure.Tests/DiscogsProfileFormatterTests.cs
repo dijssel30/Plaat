@@ -10,7 +10,7 @@ public sealed class DiscogsProfileFormatterTests
     [Fact]
     public async Task Format_NamedArtistReference_ReplacesWithNameWithoutCallingClient()
     {
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         var formatter = new DiscogsProfileFormatter(client);
 
         var result = await formatter.Format("Formed the band [a=Total Touch].", CancellationToken.None);
@@ -22,7 +22,7 @@ public sealed class DiscogsProfileFormatterTests
     [Fact]
     public async Task Format_BareIdReference_ResolvesViaClient()
     {
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         client.ResolveReferenceName('a', 3824954, Arg.Any<CancellationToken>()).Returns("3JS");
         var formatter = new DiscogsProfileFormatter(client);
 
@@ -34,7 +34,7 @@ public sealed class DiscogsProfileFormatterTests
     [Fact]
     public async Task Format_MasterReleaseReferenceWithEquals_ResolvesTitle()
     {
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         client.ResolveReferenceName('m', 844034, Arg.Any<CancellationToken>()).Returns("Walk Through Fire");
         var formatter = new DiscogsProfileFormatter(client);
 
@@ -46,7 +46,7 @@ public sealed class DiscogsProfileFormatterTests
     [Fact]
     public async Task Format_ResolutionFails_FallsBackToOriginalToken()
     {
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         client.ResolveReferenceName('a', 123, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<string?>(new HttpRequestException("boom")));
         var formatter = new DiscogsProfileFormatter(client);
@@ -59,7 +59,7 @@ public sealed class DiscogsProfileFormatterTests
     [Fact]
     public async Task Format_ResolutionReturnsNull_FallsBackToOriginalToken()
     {
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         client.ResolveReferenceName('a', 123, Arg.Any<CancellationToken>()).Returns((string?)null);
         var formatter = new DiscogsProfileFormatter(client);
 
@@ -71,7 +71,7 @@ public sealed class DiscogsProfileFormatterTests
     [Fact]
     public async Task Format_UrlWithText_ReplacesWithAnchorText()
     {
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         var formatter = new DiscogsProfileFormatter(client);
 
         var result = await formatter.Format(
@@ -83,7 +83,7 @@ public sealed class DiscogsProfileFormatterTests
     [Fact]
     public async Task Format_BareUrl_ReplacesWithAddress()
     {
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         var formatter = new DiscogsProfileFormatter(client);
 
         var result = await formatter.Format("See [url]https://example.com[/url].", CancellationToken.None);
@@ -94,7 +94,7 @@ public sealed class DiscogsProfileFormatterTests
     [Fact]
     public async Task Format_RepeatedReference_OnlyResolvesOnce()
     {
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         client.ResolveReferenceName('a', 123, Arg.Any<CancellationToken>()).Returns("Same Artist");
         var formatter = new DiscogsProfileFormatter(client);
 
@@ -113,7 +113,7 @@ public sealed class DiscogsProfileFormatterTests
             "but left the group in 2017. She represented the Netherlands in the Eurovision Song Contest " +
             "2015 in Vienna, Austria with the song \"[m=844034]\".";
 
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         client.ResolveReferenceName('a', 3824954, Arg.Any<CancellationToken>()).Returns("3JS");
         client.ResolveReferenceName('a', 403038, Arg.Any<CancellationToken>()).Returns("Peter Slager");
         client.ResolveReferenceName('a', 58349, Arg.Any<CancellationToken>()).Returns("Ruud Bos");
@@ -135,7 +135,7 @@ public sealed class DiscogsProfileFormatterTests
     [Fact]
     public async Task Format_BoldAndItalicTags_ConvertToRealHtmlTags()
     {
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         var formatter = new DiscogsProfileFormatter(client);
 
         var result = await formatter.Format("[b]Current members:[/b] [i]a great band[/i]", CancellationToken.None);
@@ -146,7 +146,7 @@ public sealed class DiscogsProfileFormatterTests
     [Fact]
     public async Task Format_UnderlineTag_ConvertsToRealHtmlTag()
     {
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         var formatter = new DiscogsProfileFormatter(client);
 
         var result = await formatter.Format("[u]underlined[/u]", CancellationToken.None);
@@ -157,7 +157,7 @@ public sealed class DiscogsProfileFormatterTests
     [Fact]
     public async Task Format_TextContainsHtmlLookingCharacters_IsEncoded()
     {
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         var formatter = new DiscogsProfileFormatter(client);
 
         var result = await formatter.Format("Rock & Roll <script>alert(1)</script>", CancellationToken.None);
@@ -168,7 +168,7 @@ public sealed class DiscogsProfileFormatterTests
     [Fact]
     public async Task Format_AwardsListExample_ConvertsHeadersAndPreservesLines()
     {
-        var client = Substitute.For<IDiscogsClient>();
+        var client = Substitute.For<IDiscogsService>();
         var formatter = new DiscogsProfileFormatter(client);
 
         var result = await formatter.Format(

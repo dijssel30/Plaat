@@ -25,14 +25,14 @@ public sealed class ArtistEnrichmentQueueServiceTests
 
     private static ArtistEnrichmentQueueService BuildService(
         IArtistRepository artistRepository,
-        IDiscogsClient discogsClient,
+        IDiscogsService discogsService,
         bool enabled = true)
     {
         var logger = Substitute.For<ILogger<ArtistEnrichmentQueueService>>();
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
 
         return new ArtistEnrichmentQueueService(
-            artistRepository, discogsClient, httpClientFactory, BuildOptions(enabled), logger, new() {ImagesStoragePath = "/images", TargetReconvertedPath = "/reconvert", JwtOptions = null!, });
+            artistRepository, discogsService, httpClientFactory, BuildOptions(enabled), logger, new() {ImagesStoragePath = "/images", TargetReconvertedPath = "/reconvert", JwtOptions = null!, });
     }
 
     private static async Task<bool> WaitUntil(Func<bool> condition, TimeSpan? timeout = null)
@@ -55,7 +55,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
     public async Task EnrichAndWait_FeatureDisabled_DoesNotClaim()
     {
         var artistRepository = Substitute.For<IArtistRepository>();
-        var discogsClient = Substitute.For<IDiscogsClient>();
+        var discogsClient = Substitute.For<IDiscogsService>();
         var service = BuildService(artistRepository, discogsClient, enabled: false);
 
         var enriched = await service.EnrichAndWait(1, CancellationToken.None);
@@ -69,7 +69,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
     {
         var artistRepository = Substitute.For<IArtistRepository>();
         artistRepository.TryClaimForEnrichment(1, Arg.Any<CancellationToken>()).Returns(false);
-        var discogsClient = Substitute.For<IDiscogsClient>();
+        var discogsClient = Substitute.For<IDiscogsService>();
         var service = BuildService(artistRepository, discogsClient);
 
         var enriched = await service.EnrichAndWait(1, CancellationToken.None);
@@ -84,7 +84,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
         artistRepository.TryClaimForEnrichment(1, Arg.Any<CancellationToken>()).Returns(true);
         artistRepository.GetArtistName(1, Arg.Any<CancellationToken>()).Returns("Radiohead");
 
-        var discogsClient = Substitute.For<IDiscogsClient>();
+        var discogsClient = Substitute.For<IDiscogsService>();
         discogsClient.SearchArtistByExactName("Radiohead", Arg.Any<CancellationToken>())
             .Returns(new DiscogsSearchArtist(100, "Radiohead"));
         discogsClient.GetArtistById(100, Arg.Any<CancellationToken>())
@@ -106,7 +106,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
         artistRepository.TryClaimForEnrichment(1, Arg.Any<CancellationToken>()).Returns(true);
         artistRepository.GetArtistName(1, Arg.Any<CancellationToken>()).Returns("Some Unknown Band");
 
-        var discogsClient = Substitute.For<IDiscogsClient>();
+        var discogsClient = Substitute.For<IDiscogsService>();
         discogsClient.SearchArtistByExactName("Some Unknown Band", Arg.Any<CancellationToken>())
             .Returns((DiscogsSearchArtist?)null);
 
@@ -126,7 +126,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
         var artistRepository = Substitute.For<IArtistRepository>();
         artistRepository.GetArtistName(1, Arg.Any<CancellationToken>()).Returns("Local Spelling");
 
-        var discogsClient = Substitute.For<IDiscogsClient>();
+        var discogsClient = Substitute.For<IDiscogsService>();
         discogsClient.GetArtistById(999, Arg.Any<CancellationToken>())
             .Returns(new DiscogsArtistDetails(999, "Completely Different Name", "Bio", null));
 
@@ -149,7 +149,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
         var artistRepository = Substitute.For<IArtistRepository>();
         artistRepository.GetArtistName(1, Arg.Any<CancellationToken>()).Returns("Local Spelling");
 
-        var discogsClient = Substitute.For<IDiscogsClient>();
+        var discogsClient = Substitute.For<IDiscogsService>();
         discogsClient.GetArtistById(999, Arg.Any<CancellationToken>())
             .Returns((DiscogsArtistDetails?)null);
 
@@ -173,7 +173,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
         artistRepository.TryClaimForEnrichment(1, Arg.Any<CancellationToken>()).Returns(true);
         artistRepository.GetArtistName(1, Arg.Any<CancellationToken>()).Returns("Radiohead");
 
-        var discogsClient = Substitute.For<IDiscogsClient>();
+        var discogsClient = Substitute.For<IDiscogsService>();
         discogsClient.SearchArtistByExactName("Radiohead", Arg.Any<CancellationToken>())
             .Returns(Task.FromException<DiscogsSearchArtist?>(new HttpRequestException("boom")));
 
@@ -202,7 +202,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
 
     private static (ArtistEnrichmentQueueService service, StubImageHandler handler) BuildWithImages(
         IArtistRepository artistRepository,
-        IDiscogsClient discogsClient,
+        IDiscogsService discogsService,
         string imagesDir,
         HttpStatusCode imageStatus)
     {
@@ -217,7 +217,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
         };
 
         return (new ArtistEnrichmentQueueService(
-            artistRepository, discogsClient, httpClientFactory, BuildOptions(true), NullLogger<ArtistEnrichmentQueueService>.Instance, options), handler);
+            artistRepository, discogsService, httpClientFactory, BuildOptions(true), NullLogger<ArtistEnrichmentQueueService>.Instance, options), handler);
     }
 
     private static IArtistRepository ClaimableArtist(string? name)
@@ -240,7 +240,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
         };
         var artistRepository = Substitute.For<IArtistRepository>();
         var service = new ArtistEnrichmentQueueService(
-            artistRepository, Substitute.For<IDiscogsClient>(), Substitute.For<IHttpClientFactory>(), BuildOptions(false),
+            artistRepository, Substitute.For<IDiscogsService>(), Substitute.For<IHttpClientFactory>(), BuildOptions(false),
             NullLogger<ArtistEnrichmentQueueService>.Instance, options);
 
         (await service.EnrichAndWait(1, CancellationToken.None)).ShouldBeFalse();
@@ -251,7 +251,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
     public async Task EnrichAndWait_ArtistNoLongerExists_CompletesWithoutSaving()
     {
         var artistRepository = ClaimableArtist(null);
-        var discogsClient = Substitute.For<IDiscogsClient>();
+        var discogsClient = Substitute.For<IDiscogsService>();
         var service = BuildService(artistRepository, discogsClient);
 
         (await service.EnrichAndWait(1, CancellationToken.None)).ShouldBeTrue();
@@ -264,7 +264,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
     public async Task EnrichAndWait_MatchWhosePageVanished_ResetsToNotAttempted()
     {
         var artistRepository = ClaimableArtist("Radiohead");
-        var discogsClient = Substitute.For<IDiscogsClient>();
+        var discogsClient = Substitute.For<IDiscogsService>();
         discogsClient.SearchArtistByExactName("Radiohead", Arg.Any<CancellationToken>())
             .Returns(new DiscogsSearchArtist(100, "Radiohead"));
         discogsClient.GetArtistById(100, Arg.Any<CancellationToken>()).Returns((DiscogsArtistDetails?)null);
@@ -282,7 +282,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
         var artistRepository = ClaimableArtist("Radiohead");
         artistRepository.ResetToNotAttempted(1, Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("db down")));
-        var discogsClient = Substitute.For<IDiscogsClient>();
+        var discogsClient = Substitute.For<IDiscogsService>();
         discogsClient.SearchArtistByExactName("Radiohead", Arg.Any<CancellationToken>())
             .Returns(Task.FromException<DiscogsSearchArtist?>(new HttpRequestException("boom")));
         var service = BuildService(artistRepository, discogsClient);
@@ -299,7 +299,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
         try
         {
             var artistRepository = ClaimableArtist("Radiohead");
-            var discogsClient = Substitute.For<IDiscogsClient>();
+            var discogsClient = Substitute.For<IDiscogsService>();
             discogsClient.SearchArtistByExactName("Radiohead", Arg.Any<CancellationToken>())
                 .Returns(new DiscogsSearchArtist(100, "Radiohead"));
             discogsClient.GetArtistById(100, Arg.Any<CancellationToken>())
@@ -328,7 +328,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
         try
         {
             var artistRepository = ClaimableArtist("Radiohead");
-            var discogsClient = Substitute.For<IDiscogsClient>();
+            var discogsClient = Substitute.For<IDiscogsService>();
             discogsClient.SearchArtistByExactName("Radiohead", Arg.Any<CancellationToken>())
                 .Returns(new DiscogsSearchArtist(100, "Radiohead"));
             discogsClient.GetArtistById(100, Arg.Any<CancellationToken>())
@@ -351,7 +351,7 @@ public sealed class ArtistEnrichmentQueueServiceTests
     public async Task EnqueueForRefresh_ResetsClaimsAndRunsANameLookup()
     {
         var artistRepository = ClaimableArtist("Radiohead");
-        var discogsClient = Substitute.For<IDiscogsClient>();
+        var discogsClient = Substitute.For<IDiscogsService>();
         discogsClient.SearchArtistByExactName("Radiohead", Arg.Any<CancellationToken>())
             .Returns((DiscogsSearchArtist?)null);
         var service = BuildService(artistRepository, discogsClient);

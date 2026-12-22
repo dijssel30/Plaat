@@ -12,6 +12,6 @@ public static class ServiceCollectionExtensions
             })
             .WithPatAuthentication();
 
-        services.AddSingleton<IDiscogsClient, DiscogsClient>();
+        services.AddSingleton<IDiscogsService, DiscogsService>();
     }
 }

@@ -10,10 +10,10 @@ using DiscogsApiClient.QueryParameters;
 
 namespace Plaat.Infrastructure.Discogs;
 
-internal sealed partial class DiscogsClient(
+internal sealed partial class DiscogsService(
     IDiscogsApiClient discogsApiClient,
     IDiscogsPatAuthenticationProvider authProvider,
-    DiscogsOptions options) : IDiscogsClient, IDisposable
+    DiscogsOptions options) : IDiscogsService, IDisposable
 {
     private readonly DiscogsRateLimiter _rateLimiter = new(options);
 

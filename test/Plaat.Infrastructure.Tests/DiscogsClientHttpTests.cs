@@ -1,12 +1,11 @@
-using System.Net;
 using DiscogsApiClient;
 using DiscogsApiClient.Authentication.Pat;
 using DiscogsApiClient.Contract;
 using DiscogsApiClient.Contract.Artist;
 using DiscogsApiClient.Contract.Label;
+using DiscogsApiClient.Contract.Release;
 using DiscogsApiClient.Contract.Search;
 using DiscogsApiClient.QueryParameters;
-using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Plaat.Infrastructure.Discogs;
 using Shouldly;
@@ -18,9 +17,9 @@ public sealed class DiscogsClientHttpTests
 {
     private readonly IDiscogsApiClient _discogsApiClient = Substitute.For<IDiscogsApiClient>();
 
-    private  DiscogsClient Client()
+    private DiscogsService Client()
     {
-        return new DiscogsClient(
+        return new DiscogsService(
             _discogsApiClient,
             Substitute.For<IDiscogsPatAuthenticationProvider>(),
             new DiscogsOptions { RequestsPerMinute = 1000, PersonalAccessToken = "PAT" });
@@ -37,13 +36,6 @@ public sealed class DiscogsClientHttpTests
                 new SearchResult(2, null!, "", SearchResultType.Artist, "", "", null, null, null, "", null, null, [], [], [], [], [], null, [], null, null!),
                 new SearchResult(3, "AC/DC", "", SearchResultType.Artist, "", "", null, null, null, "", null, null, [], [], [], [], [], null, [], null, null!)
             ]));
-
-        _discogsApiClient.GetLabel(1, Arg.Any<CancellationToken>())
-            .Returns(new Label(1, "", "AC/DC", "", "", "", "", [], null!, [], [], ""));
-        _discogsApiClient.GetArtist(2, Arg.Any<CancellationToken>())
-            .Returns(new Artist(2, "", "", null!, "", "", [], [], [], [], ""));
-        _discogsApiClient.GetArtist(3, Arg.Any<CancellationToken>())
-            .Returns(new Artist(3, "", "", "AC/DC", "", "", [], [], [], [], ""));
 
         var result = await Client().SearchArtistByExactName(" AC/DC ", CancellationToken.None);
 
@@ -121,4 +113,33 @@ public sealed class DiscogsClientHttpTests
 
         (await Client().GetArtistById(7, CancellationToken.None)).ShouldBeNull();
     }
+
+    [Theory]
+    [InlineData('a', "An Artist")]
+    [InlineData('l', "A Label")]
+    [InlineData('m', "A Master")]
+    [InlineData('r', "A Release")]
+    [InlineData('r', null, 6)]
+    public async Task ResolveReferenceName_ReadsTheRightEndpointAndField(char type, string? expected, int discogsId = 5)
+    {
+        _discogsApiClient.GetArtist(discogsId, Arg.Any<CancellationToken>())
+            .Returns(new Artist(discogsId, "", "", "An Artist", "", "", [], [], [], [], ""));
+
+        _discogsApiClient.GetLabel(discogsId, Arg.Any<CancellationToken>())
+            .Returns(new Label(discogsId, "", "A Label", "", "", "", "", [], null!, [], [], ""));
+
+        _discogsApiClient.GetMasterRelease(discogsId, Arg.Any<CancellationToken>())
+            .Returns(new MasterRelease(discogsId, 5, 5, "", "", "", "", "", 0, 0, [], [], [], 0, [], [], "A Master", "", []));
+
+        _discogsApiClient.GetRelease(discogsId, Arg.Any<CancellationToken>())
+            .Returns(new Release(discogsId, "", "", [], "", [], [], null!, 0, DateTime.Now, DateTime.Now, 0, 0, 0, "", "A Release", "", 0, null, "", null, [], [], [], [], [], [], [], "", 0, false, ""));
+
+        _discogsApiClient.GetRelease(6, Arg.Any<CancellationToken>())
+            .Returns(new Release(6, "", "", [], "", [], [], null!, 0, DateTime.Now, DateTime.Now, 0, 0, 0, "", null!, "", 0, null, "", null, [], [], [], [], [], [], [], "", 0, false, ""));
+
+        var name = await Client().ResolveReferenceName(type, 5, CancellationToken.None);
+
+        name.ShouldBe(expected);
+    }
+
 }
