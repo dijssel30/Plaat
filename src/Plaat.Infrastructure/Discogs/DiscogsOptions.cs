@@ -3,13 +3,14 @@ namespace Plaat.Infrastructure.Discogs;
 public sealed class DiscogsOptions
 {
     /// <summary>
-    /// Personal access token used to authenticate against the Discogs API. When set, requests
-    /// are authenticated (60 requests/minute). When null, requests are unauthenticated (25 requests/minute).
+    /// Personal Access Token (PAT) as requested from Discogs
     /// </summary>
-    public string? Token { get; init; }
+    public required string PersonalAccessToken { get; init; }
 
     /// <summary>
     /// Requests per minute to allow against the Discogs API.
+    /// Authenticated requests allow 60 request/min according to doc https://www.discogs.com/developers/#page:home,header:home-rate-limiting
+    /// Default set to 50 to be safe.
     /// </summary>
-    public int RequestsPerMinute { get; init; } = 25;
+    public int RequestsPerMinute { get; init; } = 50;
 }

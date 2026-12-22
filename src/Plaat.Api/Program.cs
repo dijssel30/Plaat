@@ -30,6 +30,10 @@ var plaatOptions = configuration
     .GetSection(nameof(PlaatOptions))
     .Get<PlaatOptions>() ?? throw new Exception("PlaatOptions is missing from config");
 
+var discogsOptions = configuration
+    .GetSection(nameof(DiscogsOptions))
+    .Get<DiscogsOptions>() ?? throw new Exception("DiscogsOptions is missing from config");
+
 // HmacSha256 needs a signing key of at least 32 bytes; without this check a short key only fails
 // at the first login instead of at startup.
 if (!builder.Environment.EnvironmentName.Equals("Testing", StringComparison.OrdinalIgnoreCase))
@@ -46,11 +50,7 @@ if (!builder.Environment.EnvironmentName.Equals("Testing", StringComparison.Ordi
 builder.Services.AddValidation();
 builder.Services.AddTransient<IPasswordHasher<string>, PasswordHasher<string>>();
 builder.Services.AddSingleton(plaatOptions);
-builder.Services.AddSingleton(new DiscogsOptions
-{
-    Token = plaatOptions.DiscogsSettings?.Token,
-    RequestsPerMinute = plaatOptions.DiscogsSettings?.RequestsPerMinute ?? 25
-});
+builder.Services.AddSingleton(discogsOptions);
 builder.Services.AddDbServices(builder.Environment, connectionString);
 builder.Services.AddBizServices();
 builder.Services.AddEndpointsApiExplorer();

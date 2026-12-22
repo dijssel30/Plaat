@@ -47,8 +47,8 @@ public sealed class PlaatE2EFixture : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        await _browser.CloseAsync();
-        _playwright.Dispose();
+        await _browser?.CloseAsync()!;
+        _playwright?.Dispose();
         await Frontend.DisposeAsync();
         await Api.DisposeAsync();
     }
