@@ -163,13 +163,9 @@ public sealed class PlaybackEngine
 
         if (current is null)
         {
-            // _loadInFlight is deliberately left alone: Stop() doesn't cancel a Source assignment
-            // that's already in flight (it doesn't clear MediaElement.Source, so CommunityToolkit's
-            // PlatformUpdateSource still runs to completion and still raises MediaOpened). Clearing
-            // the flag here would let the next track's load start while the old one is still
-            // pending - exactly the stale-load race the flag exists to prevent. OnLoadSettled clears
-            // it and re-runs this method, which then stops again if the queue is still empty.
             _mediaElement.Stop();
+            _mediaElement.Source = null;
+            _loadInFlight = false;
             _loadedTrackId = 0;
             return;
         }
@@ -506,19 +502,6 @@ public sealed class PlaybackEngine
         _pendingResumePosition = position;
     }
 
-    public TimeSpan Position
-    {
-        get
-        {
-            return _mediaElement?.Position ?? TimeSpan.Zero;
-        }
-    }
-
-    public TimeSpan Duration
-    {
-        get
-        {
-            return _mediaElement?.Duration ?? TimeSpan.Zero;
-        }
-    }
+    public TimeSpan Position => _mediaElement?.Position ?? TimeSpan.Zero;
+    public TimeSpan Duration => _mediaElement?.Duration ?? TimeSpan.Zero;
 }
