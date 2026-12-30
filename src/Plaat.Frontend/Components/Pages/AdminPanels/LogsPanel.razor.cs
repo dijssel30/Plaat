@@ -14,7 +14,7 @@ public partial class LogsPanel : ComponentBase, IDisposable
     [Inject]
     public required IPlaatClient PlaatClient { get; init; }
 
-    private readonly HashSet<string> _selectedLevels = ["Warning", "Error", "Critical"];
+    private readonly HashSet<string> _selectedLevels = [];
 
     private IReadOnlyCollection<LogEntryDto> _entries = [];
     private string? _message;
