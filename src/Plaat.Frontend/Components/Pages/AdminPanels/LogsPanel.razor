@@ -44,7 +44,11 @@
                 <tr>
                     <td class="text-nowrap">@entry.Timestamp.ToLocalTime().ToString("g")</td>
                     <td>
-                        <span class="@(entry.Level == "Error" || entry.Level == "Critical" ? "badge bg-danger" : "badge bg-warning text-dark")">
+                        <span class="@(entry.Level is "Error" or "Critical"
+                                         ? "badge bg-danger"
+                                         : @entry.Level is "Warning"
+                                             ? "badge bg-warning text-dark"
+                                             : "badge bg-information text-dark")">
                             @entry.Level
                         </span>
                     </td>

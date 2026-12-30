@@ -13,7 +13,7 @@ internal sealed class DatabaseLogger(string categoryName, ChannelWriter<LogEntry
 
     public bool IsEnabled(LogLevel logLevel)
     {
-        return logLevel >= LogLevel.Warning;
+        return logLevel >= LogLevel.Information;
     }
 
     public void Log<TState>(
