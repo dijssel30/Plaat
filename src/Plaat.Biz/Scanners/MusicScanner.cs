@@ -306,7 +306,7 @@ internal partial class MusicScanner(
         {
             if (trackLocationsByPath.TryGetValue(path, out var knownLocation))
             {
-                ImportedPlayCount.Apply(knownLocation.Track, info.PlayCount);
+                ImportedPlayCount.Apply(knownLocation.Track, info.PlayCount, logger);
             }
         }
 
@@ -353,7 +353,7 @@ internal partial class MusicScanner(
         foreach (var (path, info) in _trackInfoForFilePath)
         {
             if (trackLocationsByPath.TryGetValue(path, out var knownLocation)
-                && ImportedPlayCount.Apply(knownLocation.Track, info.PlayCount))
+                && ImportedPlayCount.Apply(knownLocation.Track, info.PlayCount, logger))
             {
                 pendingChanges++;
             }
@@ -392,7 +392,7 @@ internal partial class MusicScanner(
             {
                 // Track already exists (in DB or created earlier in this scan); just add new location
                 if (_trackInfoForFilePath.TryGetValue(filePath, out var duplicateInfo)
-                    && ImportedPlayCount.Apply(existingTrack, duplicateInfo.PlayCount))
+                    && ImportedPlayCount.Apply(existingTrack, duplicateInfo.PlayCount, logger))
                 {
                     pendingChanges++;
                 }

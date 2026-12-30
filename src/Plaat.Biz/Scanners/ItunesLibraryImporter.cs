@@ -105,7 +105,7 @@ internal partial class ItunesLibraryImporter(
             {
                 var oldPlayCount = track.PlayCount;
 
-                if (ImportedPlayCount.Apply(track, playCount))
+                if (ImportedPlayCount.Apply(track, playCount, logger))
                 {
                     LogPlayCountOverwritten(track.Id, path, oldPlayCount, track.PlayCount);
                 }
