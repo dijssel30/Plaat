@@ -127,7 +127,8 @@ public static partial class MusicEndpointMapper
 
     private static IResult ScanMusicFromFile(
         [FromRoute] string csvFileName,
-        [FromServices] MonitoredFolderScanService scanService)
+        [FromServices] MonitoredFolderScanService scanService,
+        [FromQuery] bool importMissingTracks = false)
     {
         csvFileName = csvFileName.Replace("%2F", "/");
 
@@ -136,7 +137,7 @@ public static partial class MusicEndpointMapper
             return Results.BadRequest();
         }
 
-        return Results.Ok(scanService.TryStartCsvScan(csvFileName));
+        return Results.Ok(scanService.TryStartCsvScan(csvFileName, importMissingTracks));
     }
 
     private static IResult ImportItunesLibrary(

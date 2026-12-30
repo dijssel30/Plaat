@@ -26,7 +26,7 @@ public partial class MonitoredFolderScanService : IDisposable
 
     private readonly record struct ItunesImportOptions(int UserId, bool ImportMissingTracks);
 
-    private readonly record struct ScanRequest(ScanRequestKind Kind, string? Path, ItunesImportOptions? ItunesOptions = null);
+    private readonly record struct ScanRequest(ScanRequestKind Kind, string? Path, ItunesImportOptions? ItunesOptions = null, bool ImportNew = false);
 
     // ReSharper disable once NotAccessedField.Local
     // Task.Run runs in background
@@ -90,11 +90,11 @@ public partial class MonitoredFolderScanService : IDisposable
     /// Requests an import of the tracks listed in a CSV file on the background processing loop if
     /// none is currently running. Returns whether a new scan was started.
     /// </summary>
-    public bool TryStartCsvScan(string csvPath)
+    public bool TryStartCsvScan(string csvPath, bool importNew)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(csvPath);
 
-        return TryEnqueue(new ScanRequest(ScanRequestKind.Csv, csvPath));
+        return TryEnqueue(new ScanRequest(ScanRequestKind.Csv, csvPath, ImportNew: importNew));
     }
 
     /// <summary>
@@ -141,7 +141,7 @@ public partial class MonitoredFolderScanService : IDisposable
                         await ScanFolder(request.Path!, ct);
                         break;
                     case ScanRequestKind.Csv:
-                        await ScanCsv(request.Path!, ct);
+                        await ScanCsv(request.Path!, request.ImportNew, ct);
                         break;
                     case ScanRequestKind.ItunesXml:
                         await ImportItunesXml(request.Path!, request.ItunesOptions!.Value, ct);
@@ -197,14 +197,14 @@ public partial class MonitoredFolderScanService : IDisposable
         await scanner.LoadFilesFromFolder(folderPath, ct);
     }
 
-    private async Task ScanCsv(string csvPath, CancellationToken ct)
+    private async Task ScanCsv(string csvPath, bool importNew, CancellationToken ct)
     {
         _currentFolder = csvPath;
 
         using var scope = _scopeFactory.CreateScope();
         var scanner = scope.ServiceProvider.GetRequiredService<IMusicScanner>();
 
-        await scanner.LoadFilesFromCsv(csvPath, true, ct);
+        await scanner.LoadFilesFromCsv(csvPath, importNew, ct);
     }
 
     private async Task ImportItunesXml(string xmlPath, ItunesImportOptions importOptions, CancellationToken ct)
