@@ -21,6 +21,7 @@
     /* Accents - unchanged from the previous theme. */
     --accent: #ff6a00;
     --accent-2: #ff3d7f;
+    --accent-3: #6998fd;
     --purple: #7f00ff;
     /* A lighter step of --purple, for small marks that #7f00ff is too dark to carry. */
     --violet: #9834fd;
@@ -260,6 +261,11 @@ input[type="checkbox"] {
 .badge.bg-success {
     background: rgba(53, 200, 138, 0.18) !important;
     color: var(--success);
+}
+
+.badge.bg-information {
+    background: rgb(0 38 255 / 0.18) !important;
+    color: var(--accent-3) !important;
 }
 
 .badge.bg-warning {

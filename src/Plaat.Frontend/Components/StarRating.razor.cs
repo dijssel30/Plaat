@@ -220,7 +220,7 @@ public partial class StarRating : ComponentBase
     private string StarTitle(int star)
     {
         return star == Value
-        ? "Clear rating"
-        : $"Rate {star} star{(star == 1 ? "" : "s")}";
+            ? "Clear rating"
+            : $"Rate {star} star{(star == 1 ? "" : "s")}";
     }
 }
