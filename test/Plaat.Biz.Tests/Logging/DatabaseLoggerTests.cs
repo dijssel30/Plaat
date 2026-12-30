@@ -18,11 +18,11 @@ public sealed class DatabaseLoggerTests
     [Theory]
     [InlineData(LogLevel.Trace, false)]
     [InlineData(LogLevel.Debug, false)]
-    [InlineData(LogLevel.Information, false)]
+    [InlineData(LogLevel.Information, true)]
     [InlineData(LogLevel.Warning, true)]
     [InlineData(LogLevel.Error, true)]
     [InlineData(LogLevel.Critical, true)]
-    public void IsEnabled_OnlyWarningAndAbove(LogLevel level, bool expected)
+    public void IsEnabled_OnlyInformationAndAbove(LogLevel level, bool expected)
     {
         var (logger, _) = BuildLogger();
 
@@ -30,11 +30,11 @@ public sealed class DatabaseLoggerTests
     }
 
     [Fact]
-    public void Log_BelowWarning_DoesNotWriteToChannel()
+    public void Log_BelowInformation_DoesNotWriteToChannel()
     {
         var (logger, reader) = BuildLogger();
 
-        logger.Log(LogLevel.Information, default, "state", null, (s, _) => s);
+        logger.Log(LogLevel.Debug, default, "state", null, (s, _) => s);
 
         reader.TryRead(out _).ShouldBeFalse();
     }

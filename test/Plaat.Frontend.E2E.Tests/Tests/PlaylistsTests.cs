@@ -13,7 +13,7 @@ public sealed class PlaylistsTests(PlaatE2EFixture fixture)
 
         await page.GotoAsync("/playlists");
 
-        await Assertions.Expect(page.Locator(".album-link", new() { HasText = "Existing Playlist (2)" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".album-link", new PageLocatorOptions { HasText = "Existing Playlist (2)" })).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -22,11 +22,11 @@ public sealed class PlaylistsTests(PlaatE2EFixture fixture)
         await using var page = await fixture.NewAuthenticatedPageAsync();
 
         await page.GotoAsync("/playlists");
-        await page.Locator(".album-link", new() { HasText = "Existing Playlist" }).ClickAsync();
+        await page.Locator(".album-link", new PageLocatorOptions { HasText = "Existing Playlist" }).ClickAsync();
 
         await Assertions.Expect(page.Locator("h2.playlist-title")).ToHaveTextAsync("Existing Playlist");
-        await Assertions.Expect(page.Locator(".track-table-row", new() { HasText = fixture.Catalog.TrackOne.Title })).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator(".track-table-row", new() { HasText = fixture.Catalog.TrackTwo.Title })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".track-table-row", new PageLocatorOptions { HasText = fixture.Catalog.TrackOne.Title })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".track-table-row", new PageLocatorOptions { HasText = fixture.Catalog.TrackTwo.Title })).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class PlaylistsTests(PlaatE2EFixture fixture)
         await page.FillAsync(".modal-input", playlistName);
         await page.Locator(".modal-btn-ok").ClickAsync();
 
-        await Assertions.Expect(page.Locator(".album-link", new() { HasText = playlistName })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".album-link", new PageLocatorOptions { HasText = playlistName })).ToBeVisibleAsync();
 
         // The dedicated /tracks page has no per-row "More Actions" menu (see the equivalent comment
         // in TracksAndPlaybackTests) - only MusicFileList-based views do.
@@ -48,7 +48,7 @@ public sealed class PlaylistsTests(PlaatE2EFixture fixture)
         // The MudMenu "More Actions" activator is icon-only with no accessible name (its Label prop
         // isn't exposed as aria-label) - .mud-menu-icon-button-activator is the only reliable way to
         // find it.
-        var row = page.Locator(".track-table-row", new() { HasText = fixture.Catalog.TrackThree.Title });
+        var row = page.Locator(".track-table-row", new PageLocatorOptions { HasText = fixture.Catalog.TrackThree.Title });
         await row.Locator(".mud-menu-icon-button-activator").ClickAsync();
         // The nested "Add to playlist" MudMenu opens its submenu on hover, not click.
         await page.GetByText("Add to playlist").HoverAsync();
@@ -64,7 +64,7 @@ public sealed class PlaylistsTests(PlaatE2EFixture fixture)
         await page.WaitForTimeoutAsync(1000);
 
         await page.GotoAsync($"/playlists/{Uri.EscapeDataString(playlistName)}");
-        await Assertions.Expect(page.Locator(".track-table-row", new() { HasText = fixture.Catalog.TrackThree.Title })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".track-table-row", new PageLocatorOptions { HasText = fixture.Catalog.TrackThree.Title })).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -77,13 +77,13 @@ public sealed class PlaylistsTests(PlaatE2EFixture fixture)
         await page.ClickAsync("text=+ New Playlist");
         await page.FillAsync(".modal-input", playlistName);
         await page.Locator(".modal-btn-ok").ClickAsync();
-        await Assertions.Expect(page.Locator(".album-link", new() { HasText = playlistName })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".album-link", new PageLocatorOptions { HasText = playlistName })).ToBeVisibleAsync();
 
-        var row = page.Locator(".playlist-row", new() { HasText = playlistName });
+        var row = page.Locator(".playlist-row", new PageLocatorOptions { HasText = playlistName });
         await row.Locator(".delete-btn").ClickAsync();
         await page.Locator(".modal-btn-danger").ClickAsync();
 
-        await Assertions.Expect(page.Locator(".album-link", new() { HasText = playlistName })).Not.ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".album-link", new PageLocatorOptions { HasText = playlistName })).Not.ToBeVisibleAsync();
     }
 
     [Fact]
@@ -104,13 +104,13 @@ public sealed class PlaylistsTests(PlaatE2EFixture fixture)
 
         // Duplicating navigates to the copy.
         await Assertions.Expect(page.Locator("h2.playlist-title")).ToHaveTextAsync(copyName);
-        await Assertions.Expect(page.Locator(".track-table-row", new() { HasText = fixture.Catalog.TrackOne.Title })).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator(".track-table-row", new() { HasText = fixture.Catalog.TrackTwo.Title })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".track-table-row", new PageLocatorOptions { HasText = fixture.Catalog.TrackOne.Title })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".track-table-row", new PageLocatorOptions { HasText = fixture.Catalog.TrackTwo.Title })).ToBeVisibleAsync();
 
         // The original is untouched and both now show up in the listing.
         await page.GotoAsync("/playlists");
-        await Assertions.Expect(page.Locator(".album-link", new() { HasText = "Existing Playlist (2)" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator(".album-link", new() { HasText = $"{copyName} (2)" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".album-link", new PageLocatorOptions { HasText = "Existing Playlist (2)" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".album-link", new PageLocatorOptions { HasText = $"{copyName} (2)" })).ToBeVisibleAsync();
     }
 
     [Fact]

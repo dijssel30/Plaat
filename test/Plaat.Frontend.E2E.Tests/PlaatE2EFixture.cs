@@ -21,8 +21,8 @@ public sealed class PlaatE2EFixture : IAsyncLifetime
 {
     private static readonly Lazy<Task> BrowsersInstalled = new(InstallBrowsersAsync);
 
-    public PlaatApiTestServer Api { get; } = new();
-    public PlaatFrontendTestServer Frontend { get; private set; } = null!;
+    private PlaatApiTestServer Api { get; } = new();
+    private PlaatFrontendTestServer Frontend { get; set; } = null!;
     public SeededCatalog Catalog { get; private set; } = null!;
 
     private IPlaywright _playwright = null!;
