@@ -159,7 +159,7 @@ public sealed class MonitoredFolderScanServiceTests
         var (service, scanner, _) = BuildService(fixture);
 
         var blockGate = new TaskCompletionSource();
-        scanner.LoadFilesFromCsv(Arg.Any<string>(), Arg.Any<CancellationToken>())
+        scanner.LoadFilesFromCsv(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(_ => blockGate.Task);
 
         service.TryStartCsvScan("/music/import.csv").ShouldBeTrue();
@@ -178,14 +178,14 @@ public sealed class MonitoredFolderScanServiceTests
     {
         using var fixture = new BizTestFixture();
         var (service, scanner, _) = BuildService(fixture);
-        scanner.LoadFilesFromCsv(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        scanner.LoadFilesFromCsv(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
         service.TryStartCsvScan("/music/import.csv").ShouldBeTrue();
 
         var canStartAgain = await WaitUntil(() => service.TryStartScan(), TimeSpan.FromSeconds(2));
 
         canStartAgain.ShouldBeTrue();
-        await scanner.Received(1).LoadFilesFromCsv("/music/import.csv", Arg.Any<CancellationToken>());
+        await scanner.Received(1).LoadFilesFromCsv("/music/import.csv", Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public sealed class MonitoredFolderScanServiceTests
     {
         using var fixture = new BizTestFixture();
         var (service, scanner, _) = BuildService(fixture);
-        scanner.LoadFilesFromCsv(Arg.Any<string>(), Arg.Any<CancellationToken>())
+        scanner.LoadFilesFromCsv(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new InvalidOperationException("boom"));
 
         service.TryStartCsvScan("/music/import.csv").ShouldBeTrue();

@@ -20,10 +20,11 @@ internal static class ImportedPlayCount
             return false;
         }
 
-        var importedPlay = track.Plays.FirstOrDefault(p => p.IsImported);
+        var importedPlay = track.Plays.FirstOrDefault(p => p.IsImported || p.Weight > 1);
 
-        // Not imported before, played exactly once and only with weight-1 plays: leave it alone.
-        if (importedPlay is null && track.PlayCount == 1 && track.Plays.All(p => p.Weight == 1))
+        // imported before plays had imported flag.
+        // can't reliably establish what was the imported play when it had weight of one
+        if (importedPlay is null && track.PlayCount > 0)
         {
             return false;
         }
@@ -46,6 +47,7 @@ internal static class ImportedPlayCount
         }
         else
         {
+            importedPlay.IsImported = true;
             importedPlay.Weight = (int)importedCount;
         }
 

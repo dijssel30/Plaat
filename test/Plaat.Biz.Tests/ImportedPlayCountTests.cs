@@ -13,13 +13,33 @@ public sealed class ImportedPlayCountTests
     }
 
     [Fact]
-    public void Apply_NoImportedPlayYet_AddsImportedPlayAndRaisesTotal()
+    public void Apply_NoImportedPlayYetPlayCount1_DoesNothing()
+    {
+        var track = new Track { Title = "t", FileHash = "h", MimeType = "m", PlayCount = 1, Plays = [PlayOf(1)] };
+
+        ImportedPlayCount.Apply(track, 5).ShouldBeFalse();
+
+        track.PlayCount.ShouldBe(1u);
+    }
+
+    [Fact]
+    public void Apply_NoImportedPlayYet_AllCounts1_DoesNothing()
+    {
+        var track = new Track { Title = "t", FileHash = "h", MimeType = "m", PlayCount = 2, Plays = [PlayOf(1), PlayOf(1)] };
+
+        ImportedPlayCount.Apply(track, 5).ShouldBeFalse();
+
+        track.PlayCount.ShouldBe(2u);
+    }
+
+    [Fact]
+    public void Apply_NoImportedPlayYetButWithWeightHigherThanOne_AddsImportedPlayAndRaisesTotal()
     {
         var track = new Track { Title = "t", FileHash = "h", MimeType = "m", PlayCount = 2, Plays = [PlayOf(2)] };
 
         ImportedPlayCount.Apply(track, 5).ShouldBeTrue();
 
-        track.PlayCount.ShouldBe(7u);
+        track.PlayCount.ShouldBe(5u);
         track.Plays.Single(p => p.IsImported).Weight.ShouldBe(5);
     }
 

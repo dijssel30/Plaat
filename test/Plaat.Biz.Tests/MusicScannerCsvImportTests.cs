@@ -102,13 +102,15 @@ public sealed class MusicScannerCsvImportTests : IDisposable
         return await context.Tracks.Include(t => t.Plays).SingleAsync(t => t.Id == trackId);
     }
 
-    [Fact]
-    public async Task LoadFilesFromCsv_KnownTrackWithHigherImportedCount_RaisesWeightAndTotal()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoadFilesFromCsv_KnownTrackWithHigherImportedCount_RaisesWeightAndTotal(bool importNew)
     {
         var path = WriteAudioFile("a.mp3");
         var track = await SeedTrackForFile(path, 7, Imported(5), Listened(), Listened());
 
-        await BuildScanner().LoadFilesFromCsv(WriteCsv((path, 9)), CancellationToken.None);
+        await BuildScanner().LoadFilesFromCsv(WriteCsv((path, 9)), importNew, CancellationToken.None);
 
         var reloaded = await Reload(track.Id);
         reloaded.PlayCount.ShouldBe(11u);
@@ -116,42 +118,85 @@ public sealed class MusicScannerCsvImportTests : IDisposable
         reloaded.Plays.Count.ShouldBe(3);
     }
 
-    [Fact]
-    public async Task LoadFilesFromCsv_KnownTrackWithLowerImportedCount_ChangesNothing()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoadFilesFromCsv_KnownTrackWithLowerImportedCount_ChangesNothing(bool importNew)
     {
         var path = WriteAudioFile("a.mp3");
         var track = await SeedTrackForFile(path, 5, Imported(5));
 
-        await BuildScanner().LoadFilesFromCsv(WriteCsv((path, 3)), CancellationToken.None);
+        await BuildScanner().LoadFilesFromCsv(WriteCsv((path, 3)), importNew, CancellationToken.None);
 
         var reloaded = await Reload(track.Id);
         reloaded.PlayCount.ShouldBe(5u);
         reloaded.Plays.Single().Weight.ShouldBe(5);
     }
 
-    [Fact]
-    public async Task LoadFilesFromCsv_SameCsvRunTwice_DoesNotCountDouble()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoadFilesFromCsv_SameCsvRunTwice_DoesNotCountDouble(bool importNew)
     {
         var path = WriteAudioFile("a.mp3");
         var track = await SeedTrackForFile(path, 2, Listened(), Listened());
         var csv = WriteCsv((path, 4));
         var scanner = BuildScanner();
 
-        await scanner.LoadFilesFromCsv(csv, CancellationToken.None);
-        await scanner.LoadFilesFromCsv(csv, CancellationToken.None);
+        await scanner.LoadFilesFromCsv(csv, importNew, CancellationToken.None);
+        await scanner.LoadFilesFromCsv(csv, importNew, CancellationToken.None);
 
         var reloaded = await Reload(track.Id);
-        reloaded.PlayCount.ShouldBe(6u);
+        reloaded.PlayCount.ShouldBe(2u);
+        reloaded.Plays.Count(p => p.IsImported).ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoadFilesFromCsv_SameCsvRunTwice_DoesNotCountDouble2(bool importNew)
+    {
+        var path = WriteAudioFile("a.mp3");
+        var track = await SeedTrackForFile(path, 2, Imported(1), Listened());
+        var csv = WriteCsv((path, 4));
+        var scanner = BuildScanner();
+
+        await scanner.LoadFilesFromCsv(csv, importNew, CancellationToken.None);
+        await scanner.LoadFilesFromCsv(csv, importNew, CancellationToken.None);
+
+        var reloaded = await Reload(track.Id);
+        reloaded.PlayCount.ShouldBe(5u);
         reloaded.Plays.Count(p => p.IsImported).ShouldBe(1);
     }
 
-    [Fact]
-    public async Task LoadFilesFromCsv_PlayedOnceWithOnlyWeightOnePlays_IsNotUpdated()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoadFilesFromCsv_SameCsvRunTwice_DoesNotCountDouble3(bool importNew)
+    {
+        var path = WriteAudioFile("a.mp3");
+        var track = await SeedTrackForFile(path, 3, new Play { IsImported = false, Weight = 2, DateTime = DateTime.UtcNow }, Listened());
+        var csv = WriteCsv((path, 4));
+        var scanner = BuildScanner();
+
+        await scanner.LoadFilesFromCsv(csv, importNew, CancellationToken.None);
+        await scanner.LoadFilesFromCsv(csv, importNew, CancellationToken.None);
+
+        var reloaded = await Reload(track.Id);
+        reloaded.PlayCount.ShouldBe(5u);
+        reloaded.Plays.Count(p => p.IsImported).ShouldBe(1);
+        reloaded.Plays.Single(p => p.IsImported).Weight.ShouldBe(4);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoadFilesFromCsv_PlayedOnceWithOnlyWeightOnePlays_IsNotUpdated(bool importNew)
     {
         var path = WriteAudioFile("a.mp3");
         var track = await SeedTrackForFile(path, 1, Listened());
 
-        await BuildScanner().LoadFilesFromCsv(WriteCsv((path, 20)), CancellationToken.None);
+        await BuildScanner().LoadFilesFromCsv(WriteCsv((path, 20)), importNew, CancellationToken.None);
 
         var reloaded = await Reload(track.Id);
         reloaded.PlayCount.ShouldBe(1u);
@@ -159,13 +204,13 @@ public sealed class MusicScannerCsvImportTests : IDisposable
     }
 
     [Fact]
-    public async Task LoadFilesFromCsv_NewLocationWithSameHashAsKnownTrack_RaisesKnownTrack()
+    public async Task LoadFilesFromCsv_NewLocationWithSameHashAsKnownTrack_WhenImportNewTrue_RaisesKnownTrack()
     {
         var known = WriteAudioFile("a.mp3");
         var track = await SeedTrackForFile(known, 3, Imported(3));
         var copy = WriteAudioFile("copy.mp3");
 
-        await BuildScanner().LoadFilesFromCsv(WriteCsv((copy, 8)), CancellationToken.None);
+        await BuildScanner().LoadFilesFromCsv(WriteCsv((copy, 8)), true, CancellationToken.None);
 
         var reloaded = await Reload(track.Id);
         reloaded.PlayCount.ShouldBe(8u);
@@ -176,13 +221,32 @@ public sealed class MusicScannerCsvImportTests : IDisposable
     }
 
     [Fact]
-    public async Task LoadFilesFromCsv_AfterImport_LaterScansDoNotReapplyCsvCounts()
+    public async Task LoadFilesFromCsv_NewLocationWithSameHashAsKnownTrack_WhenImportNewFalse_DoesNothing()
+    {
+        var known = WriteAudioFile("a.mp3");
+        var track = await SeedTrackForFile(known, 3, Imported(3));
+        var copy = WriteAudioFile("copy.mp3");
+
+        await BuildScanner().LoadFilesFromCsv(WriteCsv((copy, 8)), false, CancellationToken.None);
+
+        var reloaded = await Reload(track.Id);
+        reloaded.PlayCount.ShouldBe(3u);
+        reloaded.Plays.Single(p => p.IsImported).Weight.ShouldBe(3);
+
+        await using var context = _fixture.CreateContext();
+        context.TrackLocations.Count(l => l.TrackId == track.Id).ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoadFilesFromCsv_AfterImport_LaterScansDoNotReapplyCsvCounts(bool importNew)
     {
         var path = WriteAudioFile("a.mp3");
         var track = await SeedTrackForFile(path, 3, Imported(3));
         var scanner = BuildScanner();
 
-        await scanner.LoadFilesFromCsv(WriteCsv((path, 9)), CancellationToken.None);
+        await scanner.LoadFilesFromCsv(WriteCsv((path, 9)), importNew, CancellationToken.None);
 
         // Simulate the stored base weight going back down; a leaked CSV entry would raise it to 9 again.
         await using (var context = _fixture.CreateContext())

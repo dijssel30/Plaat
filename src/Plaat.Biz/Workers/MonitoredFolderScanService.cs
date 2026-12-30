@@ -204,7 +204,7 @@ public partial class MonitoredFolderScanService : IDisposable
         using var scope = _scopeFactory.CreateScope();
         var scanner = scope.ServiceProvider.GetRequiredService<IMusicScanner>();
 
-        await scanner.LoadFilesFromCsv(csvPath, ct);
+        await scanner.LoadFilesFromCsv(csvPath, true, ct);
     }
 
     private async Task ImportItunesXml(string xmlPath, ItunesImportOptions importOptions, CancellationToken ct)

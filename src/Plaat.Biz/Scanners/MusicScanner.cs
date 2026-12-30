@@ -24,9 +24,9 @@ public interface IMusicScanner
     Task LoadFilesFromFolder(string folder, CancellationToken ct);
 
     /// <summary>
-    /// Load all files in the csv and add all new files to the database
+    /// Load all files in the csv and add all new files to the database when <see cref="importNew"/> is true
     /// </summary>
-    Task LoadFilesFromCsv(string csvPath, CancellationToken ct);
+    Task LoadFilesFromCsv(string csvPath, bool importNew, CancellationToken ct);
 
     /// <summary>
     /// Add the given files to the database as new tracks (files already known are left untouched).
@@ -123,10 +123,11 @@ internal partial class MusicScanner(
     }
 
     /// <summary>
-    /// Csv need to be in format "%path%","%play_count%" without header
+    /// Csv need to be in format "%path%","%play_count%" without header. Date is optional as third field
     /// </summary>
     public async Task LoadFilesFromCsv(
         string csvPath,
+        bool importNew,
         CancellationToken ct)
     {
         if (options.PrecalculatedHashCsvPath is not null
@@ -177,11 +178,16 @@ internal partial class MusicScanner(
         {
             await using var context = await contextFactory.CreateDbContextAsync(ct);
 
-            await BuildTracksFromFiles(context, files, ct);
+            if (importNew)
+            {
+                await BuildTracksFromFiles(context, files, ct);
 
-            _trackFactory.Reset();
-
-            // BuildTracksFromFiles already refreshes the caches after its final save.
+                _trackFactory.Reset();
+            }
+            else
+            {
+                await ImportStatsFromFile(context, files, ct);
+            }
         }
         finally
         {
@@ -279,6 +285,34 @@ internal partial class MusicScanner(
                 _precalcualtedHashes.TryAdd(path, hash);
             }
         }
+    }
+
+    private async Task ImportStatsFromFile(
+        PlaatContext context,
+        List<string> files,
+        CancellationToken cancellationToken)
+    {
+        var supportedFiles = files
+            .Where(f => SupportedMusicFileExtensions.Contains(
+                Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+            .ToList();
+
+        var importsPlayCounts = _trackInfoForFilePath.Count > 0;
+
+        var trackLocationsByPath =
+            await LoadAllExistingTracksInDb(context, supportedFiles, importsPlayCounts, cancellationToken);
+
+        foreach (var (path, info) in _trackInfoForFilePath)
+        {
+            if (trackLocationsByPath.TryGetValue(path, out var knownLocation))
+            {
+                ImportedPlayCount.Apply(knownLocation.Track, info.PlayCount);
+            }
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        await RefreshLibraryCaches(cancellationToken);
     }
 
     private async Task BuildTracksFromFiles(
