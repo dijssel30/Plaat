@@ -9,12 +9,12 @@ public partial class LogsPanel : ComponentBase, IDisposable
     private const int SearchDebounceMs = 250;
 
     // The database sink only persists Warning and above (see DatabaseLogger.IsEnabled).
-    private static readonly string[] AvailableLevels = ["Warning", "Error", "Critical"];
+    private static readonly string[] AvailableLevels = ["Information", "Warning", "Error", "Critical"];
 
     [Inject]
     public required IPlaatClient PlaatClient { get; init; }
 
-    private readonly HashSet<string> _selectedLevels = [];
+    private readonly HashSet<string> _selectedLevels = ["Warning", "Error", "Critical"];
 
     private IReadOnlyCollection<LogEntryDto> _entries = [];
     private string? _message;
