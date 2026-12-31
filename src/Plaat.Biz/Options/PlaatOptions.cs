@@ -63,4 +63,10 @@ public sealed class PlaatOptions
     /// If set to false, all background services will be disabled (default true)
     /// </summary>
     public bool EnableBackgroundServices { get; init; } = true;
+
+    /// <summary>
+    /// If set to false, the loudness normalisation will be disabled regardless of the value of <see cref="EnableBackgroundServices"/>
+    /// If set to true, it will be enabled only when <see cref="EnableBackgroundServices"/> is also true
+    /// </summary>
+    public bool EnableLoudnessAnalysis { get; set; } = true;
 }
