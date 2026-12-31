@@ -66,7 +66,6 @@ public sealed class TracksAndPlaybackTests(PlaatE2EFixture fixture)
         await Assertions.Expect(page.Locator(".player-bar .track-title")).ToHaveTextAsync(fixture.Catalog.TrackTwo.Title);
     }
 
-    /*
     [Fact]
     public async Task RatingTrackFromPlayerBar_PersistsAndReflectsAsCleared()
     {
@@ -99,7 +98,7 @@ public sealed class TracksAndPlaybackTests(PlaatE2EFixture fixture)
         await Assertions.Expect(page.Locator(".player-bar .star-rating button[aria-label='Rate 4 stars']")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(".player-bar .star-rating button[aria-label='Clear rating']")).ToBeVisibleAsync();
         await Assertions.Expect(fiveStars).ToBeHiddenAsync();
-    }*/
+    }
 
     [Fact]
     public async Task AddToQueue_FromTrackMenu_AddsTrackToQueuePage()
