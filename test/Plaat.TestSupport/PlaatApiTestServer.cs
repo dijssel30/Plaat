@@ -135,7 +135,7 @@ public sealed class PlaatApiTestServer : IAsyncDisposable
     {
         var settings = new
         {
-            Logging = new { LogLevel = new Dictionary<string, string> { ["Default"] = "Warning" } },
+            Logging = new { LogLevel = new Dictionary<string, string> { ["Default"] = "Warning", ["Microsoft.EntityFrameworkCore"] = "Warning" } },
             AllowedHosts = "*",
             ConnectionStrings = new { SqlLiteConnection = connectionString },
             PlaatOptions = new

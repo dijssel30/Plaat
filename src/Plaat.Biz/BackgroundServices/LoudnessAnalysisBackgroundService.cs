@@ -17,7 +17,10 @@ public sealed class LoudnessAnalysisBackgroundService(
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            queueService.TryStartAnalysis();
+            if (plaatOptions.EnableLoudnessAnalysis)
+            {
+                queueService.TryStartAnalysis();
+            }
 
             await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
         }
