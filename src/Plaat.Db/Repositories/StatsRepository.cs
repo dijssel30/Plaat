@@ -53,6 +53,7 @@ internal sealed class StatsRepository(
         // queries over one table - the genuinely expensive part is the library totals, and those
         // stay cached below.
         var playHistory = await plays
+            .Where(p => p.Weight == 1 && !p.IsImported)
             .Select(p => p.DateTime)
             .ToArrayAsync(ct);
 
