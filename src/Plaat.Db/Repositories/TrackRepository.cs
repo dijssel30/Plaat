@@ -317,6 +317,7 @@ internal sealed class TrackRepository(
             .Include(t => t.Artists)
             .AsSplitQuery()
             .Where(t => t.AddedDate > limit)
+            .Take(5000)
             .ToArrayAsync(ct);
 
         var albums = new List<AlbumOnlyDto>();
