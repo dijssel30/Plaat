@@ -45,35 +45,17 @@ public partial class LoudnessAnalysisQueueService : IDisposable
     /// <summary>
     /// Whether an analysis run is currently in progress.
     /// </summary>
-    public bool IsBusy
-    {
-        get
-        {
-            return Volatile.Read(ref _busy) != 0;
-        }
-    }
+    public bool IsBusy => Volatile.Read(ref _busy) != 0;
 
     /// <summary>
     /// How many of <see cref="TotalCount"/> tracks the current (or last) run has processed.
     /// </summary>
-    public int ProcessedCount
-    {
-        get
-        {
-            return Volatile.Read(ref _processedCount);
-        }
-    }
+    public int ProcessedCount => Volatile.Read(ref _processedCount);
 
     /// <summary>
     /// How many tracks needed analysis when the current (or last) run started.
     /// </summary>
-    public int TotalCount
-    {
-        get
-        {
-            return Volatile.Read(ref _totalCount);
-        }
-    }
+    public int TotalCount => Volatile.Read(ref _totalCount);
 
     /// <summary>
     /// Requests an analysis run on the background processing loop if none is currently running.
@@ -141,6 +123,11 @@ public partial class LoudnessAnalysisQueueService : IDisposable
 
     private async Task AnalyzeTrack(ITrackRepository trackRepository, uint trackId, CancellationToken ct)
     {
+        if (!_options.EnableLoudnessAnalysis)
+        {
+            return;
+        }
+
         try
         {
             var path = await trackRepository.GetPath(trackId, ct);
