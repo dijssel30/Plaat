@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Plaat.Db.Models;
 
 namespace Plaat.Biz.Scanners;
@@ -7,23 +8,24 @@ namespace Plaat.Biz.Scanners;
 /// count is stored as one dedicated <see cref="Play"/> (<see cref="Play.IsImported"/>) so a re-import
 /// can raise that base weight later without touching plays registered by listening.
 /// </summary>
-internal static class ImportedPlayCount
+internal static partial class ImportedPlayCount
 {
     /// <summary>
     /// The track must have its <see cref="Track.Plays"/> loaded.
     /// </summary>
     /// <returns>Whether the track was changed.</returns>
-    public static bool Apply(Track track, uint importedCount)
+    public static bool Apply(Track track, uint importedCount, ILogger logger)
     {
         if (importedCount >= int.MaxValue)
         {
             return false;
         }
 
-        var importedPlay = track.Plays.FirstOrDefault(p => p.IsImported);
+        var importedPlay = track.Plays.FirstOrDefault(p => p.IsImported || p.Weight > 1);
 
-        // Not imported before, played exactly once and only with weight-1 plays: leave it alone.
-        if (importedPlay is null && track.PlayCount == 1 && track.Plays.All(p => p.Weight == 1))
+        // imported before plays had imported flag.
+        // can't reliably establish what was the imported play when it had weight of one
+        if (importedPlay is null && track.PlayCount > 0)
         {
             return false;
         }
@@ -37,6 +39,8 @@ internal static class ImportedPlayCount
 
         if (importedPlay is null)
         {
+            logger.LogImportedPlayCount(track.Id, track.Title, importedCount);
+
             track.Plays.Add(new Play
             {
                 Weight = (int)importedCount,
@@ -46,6 +50,9 @@ internal static class ImportedPlayCount
         }
         else
         {
+            logger.LogUpdatedImportPlayCount(track.Id, track.Title, currentWeight, importedCount);
+
+            importedPlay.IsImported = true;
             importedPlay.Weight = (int)importedCount;
         }
 
@@ -53,4 +60,10 @@ internal static class ImportedPlayCount
 
         return true;
     }
+
+    [LoggerMessage(LogLevel.Information, "Imported play count is imported {TrackId} {TrackTitle} {Weight}")]
+    static partial void LogImportedPlayCount(this ILogger logger, uint trackId, string trackTitle, uint weight);
+
+    [LoggerMessage(LogLevel.Information, "Imported Play Count is updated {TrackId} {TrackTitle} {OldWeight} -> {Weight}")]
+    static partial void LogUpdatedImportPlayCount(this ILogger logger, uint trackId, string trackTitle, int oldWeight, uint weight);
 }

@@ -254,7 +254,7 @@ public sealed class MusicScannerFolderScanTests : IDisposable
             $"\"{Path.Combine(_music, "gone.mp3")}\",1"
         ]);
 
-        await BuildScanner(hashesPath).LoadFilesFromCsv(csvPath, CancellationToken.None);
+        await BuildScanner(hashesPath).LoadFilesFromCsv(csvPath, true, CancellationToken.None);
 
         var track = (await AllTracks()).ShouldHaveSingleItem();
         track.AddedDate.ShouldBe(new DateTime(2019, 3, 4, 5, 6, 7));
